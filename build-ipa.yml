@@ -1,0 +1,115 @@
+name: Build IPA (Việt hoá)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chọn Xcode 27
+        run: |
+          set -e
+          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+          MAJOR=$(xcodebuild -version | awk '/Xcode/{split($2,a,"."); print a[1]}')
+          echo "Selected Xcode major: $MAJOR"
+          test "$MAJOR" = "27"
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Chạy kiểm thử giao thức
+        run: |
+          set -e
+          swiftc -O -o /tmp/fpsync-protocol-tests \
+            Shared/ThreeUPack.swift Shared/AtcFraming.swift Shared/PairingRecord.swift \
+            Tests/ProtocolTests/main.swift
+          /tmp/fpsync-protocol-tests
+      - name: Chạy kiểm thử IPA
+        run: |
+          set -e
+          swiftc -O -o /tmp/fpsync-ipa-tests \
+            FPSync/IPA/Crypto.swift FPSync/IPA/SINF.swift FPSync/IPA/ZipArchive.swift \
+            FPSync/IPA/IPAPersonalizer.swift Tests/IPATests/main.swift
+          /tmp/fpsync-ipa-tests
+      - name: Cài XcodeGen (ghim 2.49.1)
+        run: |
+          set -e
+          curl -fsSL -o /tmp/xcodegen.zip \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          rm -rf /tmp/xg /tmp/xcodegen-prefix
+          mkdir -p /tmp/xg
+          unzip -q /tmp/xcodegen.zip -d /tmp/xg
+          PREFIX=/tmp/xcodegen-prefix bash /tmp/xg/xcodegen/install.sh
+          echo "/tmp/xcodegen-prefix/bin" >> "$GITHUB_PATH"
+          /tmp/xcodegen-prefix/bin/xcodegen --version
+      - name: Tạo project Xcode
+        run: |
+          set -e
+          xcodegen --version
+          xcodegen generate
+          test -f FPSync.xcodeproj/project.pbxproj
+      - name: Build ứng dụng chưa ký
+        run: |
+          set -e
+          xcodebuild \
+            -project FPSync.xcodeproj \
+            -scheme FPSync \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Đóng gói IPA chưa ký
+        run: |
+          set -e
+          APP="build/Build/Products/Release-iphoneos/FPSync.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP/Info.plist"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist"
+          IPA="FPSync-unsigned.ipa"
+          rm -rf Payload "$IPA"
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry "$IPA" Payload
+          ls -lh "$IPA"
+          shasum -a 256 "$IPA"
+      - name: Nhắc entitlements
+        run: |
+          echo "NOTE: unsigned IPA carries no code signature or entitlements."
+          echo "When re-signing, inject:"
+          echo "  app              : Support/FPSync.entitlements"
+          echo "  FPSyncTunnel.appex: Support/FPSyncTunnel.entitlements"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FPSync-ipa
+          path: FPSync-unsigned.ipa
+          retention-days: 14
+      - name: Tạo/cập nhật Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          cat > /tmp/release-notes.md <<'EOF'
+          Bản Việt hoá của 3uFPSync-iOS (fork từ soci-art/3uFPSync-iOS).
+
+          - Thêm ngôn ngữ Tiếng Việt: dịch toàn bộ 196 chuỗi giao diện, log/lỗi và README.
+          - GitHub Actions build thành công: protocol tests, IPA tests và build app đều pass.
+          - File đính kèm FPSync-unsigned.ipa là bản CHƯA KÝ. Khi ký lại cần kèm entitlements trong thư mục Support/ (FPSync, FPSyncTunnel, FPSyncShare) và App Group group.com.sociart.fpsync, nếu không loopback tích hợp sẽ không hoạt động.
+          - Chưa kiểm chứng cài đặt/chạy thật trên iPhone.
+          EOF
+          if gh release view v1.0.1-vi >/dev/null 2>&1; then
+            gh release upload v1.0.1-vi FPSync-unsigned.ipa --clobber
+            gh release edit v1.0.1-vi --title "3uFPSync-iOS v1.0.1 — Bản Việt hoá" --notes-file /tmp/release-notes.md
+          else
+            gh release create v1.0.1-vi FPSync-unsigned.ipa --title "3uFPSync-iOS v1.0.1 — Bản Việt hoá" --notes-file /tmp/release-notes.md
+          fi
