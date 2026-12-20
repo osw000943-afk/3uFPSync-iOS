@@ -4,7 +4,7 @@
   <img src="docs/icon.png" width="160" alt="3uFPSync-iOS">
 </p>
 
-English | [简体中文](README.md)
+English | [Tiếng Việt](README.md)
 
 ## What This App Does
 
@@ -14,7 +14,7 @@ English | [简体中文](README.md)
 - **One-tap LocalDevVPN install**: The app bundles a pre-processed LocalDevVPN installer; if LocalDevVPN is already installed on the phone, it is skipped automatically and not installed again.
 - **Install encrypted IPAs downloaded with 3uTools**: On the "Install" page, choose an encrypted IPA downloaded with 3uTools, and the app processes and installs it automatically (provided the package's SINF can be opened with 3u/c1f2 credentials and its format is compatible; upstream has only tested the LocalDevVPN sample in practice, and other apps have not been individually verified). You can select multiple IPAs at once, previously imported IPAs are remembered, multiple selected IPAs can be installed together in a batch, and IPAs can also be imported by sharing from another app or opening with another app.
 - **Tunnel status detection**: The top of the Install page shows whether a tunnel is currently available. Both the built-in loopback and external loopbacks such as LocalDevVPN count; it is not limited to the built-in loopback.
-- **Multiple languages**: By default the app follows the system language. You can also manually choose 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español under "Settings → Language".
+- **Multiple languages**: By default the app follows the system language. You can also manually choose Tiếng Việt / 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / العربية under "Settings → Language".
 
 ## Which IPAs Can Be Installed and Which Cannot
 

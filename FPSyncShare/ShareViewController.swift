@@ -20,16 +20,16 @@ final class ShareViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        titleLabel.text = "导入到 3uFPSync-iOS"
+        titleLabel.text = "Nhập vào 3uFPSync-iOS"
         titleLabel.font = .preferredFont(forTextStyle: .headline)
         titleLabel.textAlignment = .center
         titleLabel.numberOfLines = 0
-        detailLabel.text = "正在读取分享的 IPA…"
+        detailLabel.text = "Đang đọc IPA được chia sẻ…"
         detailLabel.font = .preferredFont(forTextStyle: .subheadline)
         detailLabel.textColor = .secondaryLabel
         detailLabel.textAlignment = .center
         detailLabel.numberOfLines = 0
-        doneButton.setTitle("完成", for: .normal)
+        doneButton.setTitle("hoàn tất", for: .normal)
         doneButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
         doneButton.addTarget(self, action: #selector(finish), for: .touchUpInside)
         doneButton.isHidden = true
@@ -193,14 +193,14 @@ final class ShareViewController: UIViewController {
         spinner.stopAnimating()
         doneButton.isHidden = true
         if importedCount > 0 {
-            titleLabel.text = "已导入 3uFPSync-iOS"
-            detailLabel.text = "共 \(importedCount) 个 IPA，正在打开 3uFPSync-iOS…"
+            titleLabel.text = "Đã nhập vào 3uFPSync-iOS"
+            detailLabel.text = "Tổng cộng \(importedCount)  IPA, đang mở 3uFPSync-iOS…"
             openContainingApp()
         } else {
-            titleLabel.text = "没有可导入的 IPA"
+            titleLabel.text = "Không có IPA nào để nhập"
             detailLabel.text = failedCount > 0
-                ? "读取到 \(failedCount) 个附件，但无法读取为 IPA；请确认分享的是 .ipa 文件。"
-                : "请选择 .ipa 文件后重试。"
+                ? "Đọc được \(failedCount) tệp đính kèm nhưng không đọc được dưới dạng IPA; hãy kiểm tra tệp chia sẻ có phải .ipa không."
+                : "Hãy chọn tệp .ipa rồi thử lại."
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
                 self?.complete()
             }
@@ -217,8 +217,8 @@ final class ShareViewController: UIViewController {
             complete()
             return
         }
-        // iOS 27 blocks openURL: from Share extensions; open the host app
-        // through LSApplicationWorkspace like LiveContainer/HotBox do.
+        // iOS 27 chặn openURL: từ tiện ích Chia sẻ; mở ứng dụng chính
+        // qua LSApplicationWorkspace như LiveContainer/HotBox.
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let opened = FPOpenMainApp(url)
             DispatchQueue.main.async {

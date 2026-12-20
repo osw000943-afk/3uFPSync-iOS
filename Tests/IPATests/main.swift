@@ -159,7 +159,7 @@ private func runTests() throws {
     expect(result.displayName == "LocalDevVPN", "display name parsed from Info.plist")
     expect(FileManager.default.fileExists(atPath: outputURL.path), "output IPA written")
 
-    // 输出覆盖已有文件
+    // Đầu ra ghi đè tệp đã có
     let second = try IPAPersonalizer.personalize(ipaURL: sampleURL, outputURL: outputURL, log: { _ in })
     expect(second.totalSINFs == 1 && second.skippedSINFs == 1, "second run overwrites existing output")
 
@@ -193,7 +193,7 @@ private func runTests() throws {
     let outputInfo = try outputArchive.readEntryPayload(index: infoIndex, maxBytes: 8 * 1024 * 1024)
     expect(inputInfo == outputInfo, "unmodified Info.plist payload preserved")
 
-    // 非目标 selector 的 SINF：必须重写 priv 并保留 work key 与其余 clear 内容
+    // SINF có selector không phải đích: phải ghi lại priv và giữ work key cùng phần clear còn lại
     let mutated = try mutatedSINF(original: inputSINF, credentialHex: IPAPersonalizer.credentialHex)
     let outcome = try SINFProcessor.process(sinfData: mutated, credentialHex: IPAPersonalizer.credentialHex, log: { _ in })
     expect(outcome.modified, "non-target SINF is modified")
@@ -203,7 +203,7 @@ private func runTests() throws {
     expect(Array(newDec.clear[24..<40]) == Array(originalDec.clear[24..<40]), "work key bytes 24..<40 preserved")
     expect(newDec.clear == originalDec.clear, "clear content preserved when only outer selector changed")
 
-    // 外层已是目标但内部 name 过期：必须改回内部 name
+    // Lớp ngoài đã là đích nhưng name bên trong đã hết hạn: phải đổi lại name bên trong
     let stale = try staleInnerNameSINF(original: inputSINF, credentialHex: IPAPersonalizer.credentialHex)
     let staleOutcome = try SINFProcessor.process(sinfData: stale, credentialHex: IPAPersonalizer.credentialHex, log: { _ in })
     expect(staleOutcome.modified, "stale inner name SINF is modified")
@@ -216,20 +216,20 @@ private func runTests() throws {
     let firstZero = staleNameBytes.firstIndex(of: 0) ?? staleNameBytes.count
     expect(String(decoding: staleNameBytes[..<firstZero], as: UTF8.self) == "Anonymous", "inner name rewritten to Anonymous")
 
-    // 错误 credential 必须给出指定中文错误
+    // credential sai phải đưa ra lỗi đã chỉ định
     do {
         _ = try SINFProcessor.process(sinfData: inputSINF, credentialHex: "00000000000000000000000000000000", log: { _ in })
         failures += 1
         print("FAIL - wrong credential should throw")
     } catch {
-        expect(error.localizedDescription == "该 IPA 的 SINF 不是 c1f2 凭证加密", "wrong credential error message")
+        expect(error.localizedDescription == "SINF của IPA này không được mã hoá bằng chứng thực c1f2", "wrong credential error message")
     }
 
     expectThrows("truncated SINF rejected") {
         _ = try SINFProcessor.process(sinfData: Data(inputSINF.prefix(40)), credentialHex: IPAPersonalizer.credentialHex, log: { _ in })
     }
 
-    // 未加密 / 已解密（无 SINF）IPA 必须拒绝
+    // IPA chưa mã hoá / đã giải mã (không có SINF) phải bị từ chối
     let noSinfURL = tempDirForTests().appendingPathComponent("fpsync-ipa-nosinf-\(UUID().uuidString).ipa")
     defer { try? FileManager.default.removeItem(at: noSinfURL) }
     try makeStoredZip(names: ["Payload/Test.app/Info.plist"]).write(to: noSinfURL)
@@ -238,10 +238,10 @@ private func runTests() throws {
         failures += 1
         print("FAIL - unencrypted IPA should be rejected")
     } catch {
-        expect(error.localizedDescription.contains("不提供安装"), "unencrypted IPA rejected")
+        expect(error.localizedDescription.contains("không được cài"), "unencrypted IPA rejected")
     }
 
-    // ZIP 异常路径：路径穿越与重复条目必须拒绝
+    // Đường dẫn ZIP bất thường: duyệt đường dẫn và mục trùng lặp phải bị từ chối
     let tempDir = URL(fileURLWithPath: NSTemporaryDirectory())
     let traversalURL = tempDir.appendingPathComponent("fpsync-ipa-traversal-\(UUID().uuidString).ipa")
     defer { try? FileManager.default.removeItem(at: traversalURL) }
@@ -251,7 +251,7 @@ private func runTests() throws {
         failures += 1
         print("FAIL - path traversal should throw")
     } catch {
-        expect(error.localizedDescription.contains("不安全的路径"), "path traversal rejected")
+        expect(error.localizedDescription.contains("đường dẫn không an toàn"), "path traversal rejected")
     }
     let duplicateURL = tempDir.appendingPathComponent("fpsync-ipa-dup-\(UUID().uuidString).ipa")
     defer { try? FileManager.default.removeItem(at: duplicateURL) }
@@ -261,7 +261,7 @@ private func runTests() throws {
         failures += 1
         print("FAIL - duplicate entry should throw")
     } catch {
-        expect(error.localizedDescription.contains("重复条目"), "duplicate entry rejected")
+        expect(error.localizedDescription.contains("mục trùng lặp"), "duplicate entry rejected")
     }
 }
 

@@ -1,8 +1,8 @@
 import Foundation
 
 enum PairingKind: String {
-    case rppairing = "远程配对"
-    case lockdown = "传统配对"
+    case rppairing = "Ghép nối từ xa"
+    case lockdown = "Ghép nối truyền thống"
 }
 
 /// Recognises pairing files from their plist keys. Kept Foundation-only so it

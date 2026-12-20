@@ -3,7 +3,7 @@ import Foundation
 import CommonCrypto
 #endif
 
-/// c1f2 SINF priv 记录使用的 MD5 / AES-128-CBC（无 padding）。
+/// MD5 / AES-128-CBC (không padding) dùng cho bản ghi priv của SINF c1f2.
 enum SINFKeybagCrypto {
     static func md5(_ data: Data) throws -> Data {
         #if canImport(CommonCrypto)
@@ -13,17 +13,17 @@ enum SINFKeybagCrypto {
         }
         return Data(digest)
         #else
-        // shortcut: 非 Apple 平台没有 CommonCrypto；iOS 17 / macOS host 测试均走上面的实现。
-        throw IPAPersonalizerError.cryptoFailed("当前平台缺少 CommonCrypto")
+        // shortcut: Nền tảng không phải Apple không có CommonCrypto; iOS 17 / kiểm thử host macOS đều dùng bản triển khai phía trên.
+        throw IPAPersonalizerError.cryptoFailed("Nền tảng hiện tại thiếu CommonCrypto")
         #endif
     }
 
     static func aes128CBC(_ data: Data, key: Data, iv: Data, encrypt: Bool) throws -> Data {
         guard key.count == 16, iv.count == 16 else {
-            throw IPAPersonalizerError.cryptoFailed("AES-128-CBC 需要 16 字节密钥和 16 字节 IV")
+            throw IPAPersonalizerError.cryptoFailed("AES-128-CBC cần khoá 16 byte và IV 16 byte")
         }
         guard data.count % 16 == 0 else {
-            throw IPAPersonalizerError.cryptoFailed("AES-128-CBC 无 padding 模式要求数据长度为 16 的倍数（当前 \(data.count)）")
+            throw IPAPersonalizerError.cryptoFailed("Chế độ AES-128-CBC không padding yêu cầu độ dài dữ liệu là bội số của 16 (hiện tại  \(data.count)）")
         }
         if data.isEmpty { return Data() }
         #if canImport(CommonCrypto)
@@ -35,7 +35,7 @@ enum SINFKeybagCrypto {
             iv.withUnsafeBytes { ivRaw in
                 data.withUnsafeBytes { inRaw in
                     output.withUnsafeMutableBytes { outRaw in
-                        // options 传 0：CBC 且不加 padding（CCCrypt 只在 kCCOptionPKCS7Padding 时补块）。
+                        // options truyền 0: CBC và không thêm padding (CCCrypt chỉ đệm khối khi có kCCOptionPKCS7Padding).
                         status = CCCrypt(
                             CCOperation(encrypt ? kCCEncrypt : kCCDecrypt),
                             CCAlgorithm(kCCAlgorithmAES),
@@ -54,11 +54,11 @@ enum SINFKeybagCrypto {
             }
         }
         guard status == kCCSuccess, moved == byteCount else {
-            throw IPAPersonalizerError.cryptoFailed("CCCrypt 返回状态 \(status)")
+            throw IPAPersonalizerError.cryptoFailed("CCCrypt trả trạng thái \(status)")
         }
         return output
         #else
-        throw IPAPersonalizerError.cryptoFailed("当前平台缺少 CommonCrypto")
+        throw IPAPersonalizerError.cryptoFailed("Nền tảng hiện tại thiếu CommonCrypto")
         #endif
     }
 

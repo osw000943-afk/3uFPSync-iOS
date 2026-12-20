@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>zh-Hans</string>
+	<string>vi</string>
 	<key>CFBundleDisplayName</key>
 	<string>3uFPSync-iOS</string>
 	<key>CFBundleDocumentTypes</key>
@@ -39,6 +39,7 @@
 		<string>ko</string>
 		<string>es</string>
 		<string>ar</string>
+		<string>vi</string>
 	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
@@ -66,7 +67,7 @@
 		<string>_remotepairing-pairable-host._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>用于无线配对、连接本机设备服务，并完成应用授权同步与安装。</string>
+	<string>Dùng cho ghép nối không dây, kết nối dịch vụ thiết bị cục bộ, đồng bộ cấp quyền ứng dụng và cài đặt.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

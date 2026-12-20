@@ -1,7 +1,7 @@
 import Foundation
 import Compression
 
-/// 只读 ZIP 解析 + 流式重写（仅替换 SINF；其他条目原样复制压缩数据）。
+/// Phân tích ZIP chỉ đọc + ghi lại dạng luồng (chỉ thay SINF; các mục khác sao chép nguyên dữ liệu nén).
 final class ZipArchive {
     struct Entry {
         let name: Data
@@ -54,20 +54,20 @@ final class ZipArchive {
         do {
             attributes = try FileManager.default.attributesOfItem(atPath: url.path)
         } catch {
-            throw IPAPersonalizerError.ioFailed("无法读取文件属性 \(url.path)：\(error.localizedDescription)")
+            throw IPAPersonalizerError.ioFailed("Không đọc được thuộc tính tệp \(url.path)：\(error.localizedDescription)")
         }
         guard let sizeNumber = attributes[.size] as? NSNumber else {
-            throw IPAPersonalizerError.ioFailed("无法获取文件大小：\(url.path)")
+            throw IPAPersonalizerError.ioFailed("Không lấy được kích thước tệp: \(url.path)")
         }
         let size = sizeNumber.uint64Value
         guard size >= 22 else {
-            throw IPAPersonalizerError.invalidZIP("文件太小，不是有效的 IPA/ZIP")
+            throw IPAPersonalizerError.invalidZIP("Tệp quá nhỏ, không phải IPA/ZIP hợp lệ")
         }
         let opened: FileHandle
         do {
             opened = try FileHandle(forReadingFrom: url)
         } catch {
-            throw IPAPersonalizerError.ioFailed("无法打开 \(url.path)：\(error.localizedDescription)")
+            throw IPAPersonalizerError.ioFailed("Không mở được \(url.path)：\(error.localizedDescription)")
         }
         let parsed: (entries: [Entry], comment: Data, centralDirectoryOffset: UInt64)
         do {
@@ -92,12 +92,12 @@ final class ZipArchive {
     func localHeader(for entry: Entry) throws -> LocalHeader {
         let base = UInt64(entry.localHeaderOffset)
         guard base + 30 <= fileSize else {
-            throw IPAPersonalizerError.invalidZIP("本地文件头越界：\(entry.nameString)")
+            throw IPAPersonalizerError.invalidZIP("Phần đầu tệp cục bộ vượt giới hạn: \(entry.nameString)")
         }
-        try ZipArchive.seek(handle, base, what: "本地文件头")
-        let fixed = [UInt8](try ZipArchive.readExact(handle, count: 30, what: "本地文件头"))
+        try ZipArchive.seek(handle, base, what: "phần đầu tệp cục bộ")
+        let fixed = [UInt8](try ZipArchive.readExact(handle, count: 30, what: "phần đầu tệp cục bộ"))
         guard ZipArchive.u32(fixed, 0) == 0x04034B50 else {
-            throw IPAPersonalizerError.invalidZIP("本地文件头签名错误：\(entry.nameString)")
+            throw IPAPersonalizerError.invalidZIP("Chữ ký phần đầu tệp cục bộ sai: \(entry.nameString)")
         }
         let versionNeeded = ZipArchive.u16(fixed, 4)
         let flags = ZipArchive.u16(fixed, 6)
@@ -112,24 +112,24 @@ final class ZipArchive {
         }
         let nameLen = Int(ZipArchive.u16(fixed, 26))
         let extraLen = Int(ZipArchive.u16(fixed, 28))
-        let variableBytes = [UInt8](try ZipArchive.readExact(handle, count: nameLen + extraLen, what: "本地文件头名称/扩展"))
+        let variableBytes = [UInt8](try ZipArchive.readExact(handle, count: nameLen + extraLen, what: "tên/phần mở rộng của phần đầu tệp cục bộ"))
         let localName = Data(variableBytes[0..<nameLen])
         let extra = Data(variableBytes[nameLen..<(nameLen + extraLen)])
         guard localName == entry.name else {
-            throw IPAPersonalizerError.invalidZIP("本地文件头与中央目录名称不一致：\(entry.nameString)")
+            throw IPAPersonalizerError.invalidZIP("Tên trong phần đầu tệp cục bộ và thư mục trung tâm không khớp: \(entry.nameString)")
         }
         if ZipArchive.hasZip64Extra(extra) {
             throw IPAPersonalizerError.zip64Unsupported
         }
         if flags & 0x0001 != 0 {
-            throw IPAPersonalizerError.unsupported("不支持加密的 ZIP 条目：\(entry.nameString)")
+            throw IPAPersonalizerError.unsupported("Không hỗ trợ mục ZIP đã mã hoá: \(entry.nameString)")
         }
         guard method == entry.method else {
-            throw IPAPersonalizerError.invalidZIP("本地文件头与中央目录压缩方式不一致：\(entry.nameString)")
+            throw IPAPersonalizerError.invalidZIP("Phương thức nén trong phần đầu tệp cục bộ và thư mục trung tâm không khớp: \(entry.nameString)")
         }
         let dataOffset = base + 30 + UInt64(nameLen) + UInt64(extraLen)
         guard dataOffset + UInt64(entry.compressedSize) <= centralDirectoryOffset else {
-            throw IPAPersonalizerError.invalidZIP("条目数据越界：\(entry.nameString)")
+            throw IPAPersonalizerError.invalidZIP("Dữ liệu mục vượt giới hạn: \(entry.nameString)")
         }
         return LocalHeader(
             versionNeeded: versionNeeded,
@@ -146,7 +146,7 @@ final class ZipArchive {
     func readEntryPayload(index: Int, maxBytes: Int) throws -> Data {
         let entry = entries[index]
         guard Int(entry.uncompressedSize) <= maxBytes, Int(entry.compressedSize) <= maxBytes else {
-            throw IPAPersonalizerError.unsupported("条目过大（压缩 \(entry.compressedSize) / 原始 \(entry.uncompressedSize) 字节）：\(entry.nameString)")
+            throw IPAPersonalizerError.unsupported("Mục quá lớn (nén  \(entry.compressedSize) / gốc  \(entry.uncompressedSize) byte）：\(entry.nameString)")
         }
         let local = try localHeader(for: entry)
         try ZipArchive.seek(handle, local.dataOffset, what: entry.nameString)
@@ -156,7 +156,7 @@ final class ZipArchive {
 
     // MARK: - Rewriting
 
-    /// 无 SINF 时按字节原样复制输入到输出。
+    /// Khi không có SINF, sao chép nguyên từng byte từ đầu vào sang đầu ra.
     static func passThrough(archive: ZipArchive, outputURL: URL) throws {
         let tempURL = try makeTempURL(for: outputURL)
         do {
@@ -164,14 +164,14 @@ final class ZipArchive {
             do {
                 outHandle = try FileHandle(forWritingTo: tempURL)
             } catch {
-                throw IPAPersonalizerError.ioFailed("无法打开临时文件：\(error.localizedDescription)")
+                throw IPAPersonalizerError.ioFailed("Không mở được tệp tạm: \(error.localizedDescription)")
             }
             do {
-                try ZipArchive.seek(archive.handle, 0, what: "输入文件")
+                try ZipArchive.seek(archive.handle, 0, what: "tệp đầu vào")
                 var remaining = archive.fileSize
                 while remaining > 0 {
                     let count = Int(min(remaining, 1024 * 1024))
-                    let chunk = try ZipArchive.readExact(archive.handle, count: count, what: "输入文件")
+                    let chunk = try ZipArchive.readExact(archive.handle, count: count, what: "tệp đầu vào")
                     try outHandle.write(contentsOf: chunk)
                     remaining -= UInt64(count)
                 }
@@ -194,7 +194,7 @@ final class ZipArchive {
             outHandle = try FileHandle(forWritingTo: tempURL)
         } catch {
             try? FileManager.default.removeItem(at: tempURL)
-            throw IPAPersonalizerError.ioFailed("无法打开临时文件：\(error.localizedDescription)")
+            throw IPAPersonalizerError.ioFailed("Không mở được tệp tạm: \(error.localizedDescription)")
         }
 
         do {
@@ -286,7 +286,7 @@ final class ZipArchive {
                 guard entry.name.count <= Int(UInt16.max),
                       entry.extra.count <= Int(UInt16.max),
                       entry.comment.count <= Int(UInt16.max) else {
-                    throw IPAPersonalizerError.unsupported("条目名称、扩展字段或注释过长：\(entry.nameString)")
+                    throw IPAPersonalizerError.unsupported("Tên mục, trường mở rộng hoặc chú thích quá dài: \(entry.nameString)")
                 }
                 appendU32(&centralDirectory, 0x02014B50)
                 appendU16(&centralDirectory, entry.versionMadeBy)
@@ -320,7 +320,7 @@ final class ZipArchive {
             }
             let comment = archive.archiveComment
             guard comment.count <= Int(UInt16.max) else {
-                throw IPAPersonalizerError.unsupported("ZIP 注释过长")
+                throw IPAPersonalizerError.unsupported("Chú thích ZIP quá dài")
             }
             var eocd = Data()
             appendU32(&eocd, 0x06054B50)
@@ -336,7 +336,7 @@ final class ZipArchive {
 
             try outHandle.close()
             try replaceOutput(tempURL: tempURL, outputURL: outputURL)
-            log("已重写 ZIP：\(written.count) 个条目")
+            log("Đã ghi lại ZIP: \(written.count)  mục")
         } catch {
             try? outHandle.close()
             try? FileManager.default.removeItem(at: tempURL)
@@ -365,7 +365,7 @@ final class ZipArchive {
             }
         }
         guard let pos = eocdPosition else {
-            throw IPAPersonalizerError.invalidZIP("找不到有效的 EOCD 记录")
+            throw IPAPersonalizerError.invalidZIP("Không tìm thấy bản ghi EOCD hợp lệ")
         }
         let diskNumber = u16(tail, pos + 4)
         let centralDirectoryDisk = u16(tail, pos + 6)
@@ -378,19 +378,19 @@ final class ZipArchive {
             throw IPAPersonalizerError.zip64Unsupported
         }
         if diskNumber != 0 || centralDirectoryDisk != 0 || entriesOnDisk != totalEntries {
-            throw IPAPersonalizerError.invalidZIP("不支持分卷 ZIP")
+            throw IPAPersonalizerError.invalidZIP("Không hỗ trợ ZIP nhiều phần")
         }
         let eocdOffset = fileSize - UInt64(tailLength) + UInt64(pos)
         guard UInt64(centralDirectoryOffsetRaw) + UInt64(centralDirectorySize) <= eocdOffset else {
-            throw IPAPersonalizerError.invalidZIP("中央目录越界")
+            throw IPAPersonalizerError.invalidZIP("Thư mục trung tâm vượt giới hạn")
         }
         guard centralDirectorySize <= 128 * 1024 * 1024 else {
-            throw IPAPersonalizerError.unsupported("中央目录过大（\(centralDirectorySize) 字节）")
+            throw IPAPersonalizerError.unsupported("Thư mục trung tâm quá lớn (\(centralDirectorySize) byte）")
         }
         let archiveComment = Data(tail[(pos + 22)..<tail.count])
 
-        try seek(handle, UInt64(centralDirectoryOffsetRaw), what: "中央目录")
-        let cd = [UInt8](try readExact(handle, count: Int(centralDirectorySize), what: "中央目录"))
+        try seek(handle, UInt64(centralDirectoryOffsetRaw), what: "thư mục trung tâm")
+        let cd = [UInt8](try readExact(handle, count: Int(centralDirectorySize), what: "thư mục trung tâm"))
 
         var entries: [Entry] = []
         entries.reserveCapacity(Int(totalEntries))
@@ -398,10 +398,10 @@ final class ZipArchive {
         var offset = 0
         for _ in 0..<Int(totalEntries) {
             guard offset + 46 <= cd.count else {
-                throw IPAPersonalizerError.invalidZIP("中央目录条目被截断")
+                throw IPAPersonalizerError.invalidZIP("Mục thư mục trung tâm bị cắt ngắn")
             }
             guard u32(cd, offset) == 0x02014B50 else {
-                throw IPAPersonalizerError.invalidZIP("中央目录条目签名错误")
+                throw IPAPersonalizerError.invalidZIP("Chữ ký mục thư mục trung tâm sai")
             }
             let versionMadeBy = u16(cd, offset + 4)
             let versionNeeded = u16(cd, offset + 6)
@@ -425,11 +425,11 @@ final class ZipArchive {
                 throw IPAPersonalizerError.zip64Unsupported
             }
             if diskStart != 0 {
-                throw IPAPersonalizerError.invalidZIP("不支持分卷 ZIP")
+                throw IPAPersonalizerError.invalidZIP("Không hỗ trợ ZIP nhiều phần")
             }
             let entryEnd = offset + 46 + nameLength + extraLength + commentLength
             guard entryEnd <= cd.count else {
-                throw IPAPersonalizerError.invalidZIP("中央目录条目长度越界")
+                throw IPAPersonalizerError.invalidZIP("Độ dài mục thư mục trung tâm vượt giới hạn")
             }
             let name = Data(cd[(offset + 46)..<(offset + 46 + nameLength)])
             let extra = Data(cd[(offset + 46 + nameLength)..<(offset + 46 + nameLength + extraLength)])
@@ -441,7 +441,7 @@ final class ZipArchive {
             }
             let nameString = String(decoding: name, as: UTF8.self)
             if flags & 0x0001 != 0 {
-                throw IPAPersonalizerError.unsupported("不支持加密的 ZIP 条目：\(nameString)")
+                throw IPAPersonalizerError.unsupported("Không hỗ trợ mục ZIP đã mã hoá: \(nameString)")
             }
             try validateName(name, nameString: nameString)
             guard seenNames.insert(name).inserted else {
@@ -467,7 +467,7 @@ final class ZipArchive {
             ))
         }
         guard offset == cd.count else {
-            throw IPAPersonalizerError.invalidZIP("中央目录长度与条目不一致")
+            throw IPAPersonalizerError.invalidZIP("Độ dài thư mục trung tâm và các mục không khớp")
         }
         return (entries, archiveComment, UInt64(centralDirectoryOffsetRaw))
     }
@@ -475,7 +475,7 @@ final class ZipArchive {
     private static func validateName(_ name: Data, nameString: String) throws {
         let bytes = [UInt8](name)
         guard !bytes.isEmpty else {
-            throw IPAPersonalizerError.invalidZIP("条目名为空")
+            throw IPAPersonalizerError.invalidZIP("Tên mục trống")
         }
         if bytes.contains(0) {
             throw IPAPersonalizerError.unsafePath(nameString)
@@ -512,7 +512,7 @@ final class ZipArchive {
         switch entry.method {
         case 0:
             guard compressed.count == expected else {
-                throw IPAPersonalizerError.invalidZIP("stored 条目长度不一致：\(entry.nameString)")
+                throw IPAPersonalizerError.invalidZIP("Độ dài mục stored không khớp: \(entry.nameString)")
             }
             result = compressed
         case 8:
@@ -520,7 +520,7 @@ final class ZipArchive {
                 result = Data()
             } else {
                 guard !compressed.isEmpty else {
-                    throw IPAPersonalizerError.invalidZIP("deflate 条目数据为空：\(entry.nameString)")
+                    throw IPAPersonalizerError.invalidZIP("Dữ liệu mục deflate trống: \(entry.nameString)")
                 }
                 var buffer = [UInt8](repeating: 0, count: expected)
                 let written: Int = compressed.withUnsafeBytes { raw in
@@ -537,15 +537,15 @@ final class ZipArchive {
                     }
                 }
                 guard written == expected else {
-                    throw IPAPersonalizerError.invalidZIP("deflate 解压失败：\(entry.nameString)")
+                    throw IPAPersonalizerError.invalidZIP("Giải nén deflate thất bại: \(entry.nameString)")
                 }
                 result = Data(buffer)
             }
         default:
-            throw IPAPersonalizerError.unsupported("条目 \(entry.nameString) 使用了不支持的压缩方式 \(entry.method)")
+            throw IPAPersonalizerError.unsupported("mục \(entry.nameString) dùng phương thức nén không được hỗ trợ \(entry.method)")
         }
         guard CRC32.checksum(result) == entry.crc32 else {
-            throw IPAPersonalizerError.invalidZIP("CRC 校验失败：\(entry.nameString)")
+            throw IPAPersonalizerError.invalidZIP("Kiểm tra CRC thất bại: \(entry.nameString)")
         }
         return result
     }
@@ -556,7 +556,7 @@ final class ZipArchive {
         do {
             try handle.seek(toOffset: offset)
         } catch {
-            throw IPAPersonalizerError.ioFailed("定位 \(what) 失败：\(error.localizedDescription)")
+            throw IPAPersonalizerError.ioFailed("Định vị \(what) thất bại: \(error.localizedDescription)")
         }
     }
 
@@ -569,10 +569,10 @@ final class ZipArchive {
             do {
                 chunk = try handle.read(upToCount: count - out.count)
             } catch {
-                throw IPAPersonalizerError.ioFailed("读取 \(what) 失败：\(error.localizedDescription)")
+                throw IPAPersonalizerError.ioFailed("Đọc \(what) thất bại: \(error.localizedDescription)")
             }
             guard let c = chunk, !c.isEmpty else {
-                throw IPAPersonalizerError.invalidZIP("读取 \(what) 时提前到达文件末尾")
+                throw IPAPersonalizerError.invalidZIP("Đọc \(what) khi đến cuối tệp sớm")
             }
             out.append(c)
         }
@@ -585,11 +585,11 @@ final class ZipArchive {
         do {
             try fm.createDirectory(at: directory, withIntermediateDirectories: true)
         } catch {
-            throw IPAPersonalizerError.ioFailed("无法创建输出目录 \(directory.path)：\(error.localizedDescription)")
+            throw IPAPersonalizerError.ioFailed("Không tạo được thư mục đầu ra \(directory.path)：\(error.localizedDescription)")
         }
         let tempURL = directory.appendingPathComponent(".\(outputURL.lastPathComponent).\(UUID().uuidString).tmp")
         guard fm.createFile(atPath: tempURL.path, contents: nil) else {
-            throw IPAPersonalizerError.ioFailed("无法创建临时文件 \(tempURL.path)")
+            throw IPAPersonalizerError.ioFailed("Không tạo được tệp tạm \(tempURL.path)")
         }
         return tempURL
     }
@@ -603,7 +603,7 @@ final class ZipArchive {
             try fm.moveItem(at: tempURL, to: outputURL)
         } catch {
             try? fm.removeItem(at: tempURL)
-            throw IPAPersonalizerError.ioFailed("无法写入输出文件 \(outputURL.path)：\(error.localizedDescription)")
+            throw IPAPersonalizerError.ioFailed("Không ghi được tệp đầu ra \(outputURL.path)：\(error.localizedDescription)")
         }
     }
 

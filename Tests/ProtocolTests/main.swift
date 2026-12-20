@@ -206,7 +206,7 @@ expect(!step3BadCRC.crcMatches, "step3 CRC mismatch reports crcMatches=false")
 expect(step3BadCRC.rs == rs && step3BadCRC.rsSig == rsSig && step3BadCRC.numbers == numbers,
        "step3 CRC mismatch is non-fatal and payload still parses")
 
-let errorText = "设备认证失败"
+let errorText = "Xác thực thiết bị thất bại"
 var errorStringRegion = le32(UInt32(errorText.utf8.count))
 errorStringRegion.append(Data(errorText.utf8))
 let errorStringPack = ThreeUPack.makePack(region: errorStringRegion, kind: ThreeUPack.step3ErrorKind)

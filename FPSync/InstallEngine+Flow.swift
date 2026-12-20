@@ -49,7 +49,7 @@ extension InstallEngine {
         }
         func finishFailure(_ error: Error) {
             let message = error.localizedDescription
-            log("安装失败：\(message)")
+            log("Cài đặt thất bại: \(message)")
             onEvent(.finished(InstallReport(appName: appName, bundleIdentifier: bundleID,
                                             installed: false, message: message)))
         }
@@ -57,10 +57,10 @@ extension InstallEngine {
         do {
             idevice_set_global_timeout(15)
             guard isValidIPv4(configuration.peerIP) else {
-                throw InstallFailure(message: "对端地址不是 IPv4：\(configuration.peerIP)")
+                throw InstallFailure(message: "Địa chỉ đầu bên kia không phải IPv4: \(configuration.peerIP)")
             }
             guard configuration.pairingKind == .rppairing else {
-                throw InstallFailure(message: "安装需要远程配对（或 iOS 27 无线配对）记录；传统 lockdown 配对不支持完整授权流程")
+                throw InstallFailure(message: "Cài đặt cần bản ghi ghép nối từ xa (hoặc ghép nối không dây iOS 27); ghép nối lockdown truyền thống không hỗ trợ toàn bộ quy trình cấp quyền")
             }
 
             var pairingFile: OpaquePointer? = nil
@@ -69,11 +69,11 @@ extension InstallEngine {
                                            UInt(configuration.pairingData.count), &pairingFile)
             }
             if let parseErr { throw ffiFailure(parseErr) }
-            guard let pairingFile else { throw InstallFailure(message: "配对文件句柄为空") }
+            guard let pairingFile else { throw InstallFailure(message: "Tay cầm tệp ghép nối trống") }
             defer { rp_pairing_file_free(pairingFile) }
 
             stageEvent(.prepare, L("正在建立配对隧道…"))
-            log("配对方式=远程配对 peer=\(configuration.peerIP) remotePairingPort=\(configuration.remotePairingPort)")
+            log("Cách ghép nối=Ghép nối từ xa peer=\(configuration.peerIP) remotePairingPort=\(configuration.remotePairingPort)")
 
             var adapter: OpaquePointer? = nil
             var handshake: OpaquePointer? = nil
@@ -85,27 +85,27 @@ extension InstallEngine {
             }
             if let tunnelErr { throw ffiFailure(tunnelErr) }
             guard let adapter, let handshake else {
-                throw InstallFailure(message: "配对隧道句柄为空")
+                throw InstallFailure(message: "Tay cầm đường hầm ghép nối trống")
             }
             defer {
                 rsd_handshake_free(handshake)
                 adapter_free(adapter)
             }
             try checkCancelled()
-            log("配对隧道与 RSD 握手已建立")
+            log("Đường hầm ghép nối và bắt tay RSD đã thiết lập")
             onEvent(.progress(0.5))
 
             // Device info via RSD lockdown.
             stageEvent(.prepare, L("正在读取设备信息…"))
             let info = try readDeviceInfo(adapter: adapter, handshake: handshake, log: log)
             guard let udid = info.udid, !udid.isEmpty else {
-                throw InstallFailure(message: "没有读到设备 UDID")
+                throw InstallFailure(message: "Không đọc được UDID thiết bị")
             }
             let fpCert = info.fairPlayCertificate ?? Data()
             let fpDeviceType = UInt32(info.fairPlayDeviceType ?? 0)
             let keyTypeSupport = UInt32(info.keyTypeSupportVersion ?? 0)
-            log("设备：\(info.productType ?? "?") iOS \(info.productVersion ?? "?") UDID \(udid) "
-                + "FairPlay 证书 \(fpCert.count) 字节 设备类型 \(fpDeviceType) KeyType \(keyTypeSupport)")
+            log("Thiết bị: \(info.productType ?? "?") iOS \(info.productVersion ?? "?") UDID \(udid) "
+                + "chứng chỉ FairPlay \(fpCert.count) byte loại thiết bị \(fpDeviceType) KeyType \(keyTypeSupport)")
             onEvent(.progress(1.0))
             try checkCancelled()
 
@@ -114,14 +114,14 @@ extension InstallEngine {
             if let err = afc_client_connect_rsd(adapter, handshake, &afc) {
                 throw ffiFailure(err)
             }
-            guard let afc else { throw InstallFailure(message: "AFC 句柄为空") }
+            guard let afc else { throw InstallFailure(message: "Tay cầm AFC trống") }
             defer { afc_client_free(afc) }
 
             // MARK: - Authorize
             let skipAuth = source != .reauthorize && configuration.skipAuthorization
             if skipAuth {
                 stageEvent(.authorize, L("使用已保存的设备授权"))
-                log("已授权，跳过 step2 / ATC / step3 在线认证")
+                log("Đã cấp quyền, bỏ qua xác thực trực tuyến step2 / ATC / step3")
                 onEvent(.progress(1.0))
                 try checkCancelled()
             } else {
@@ -136,7 +136,7 @@ extension InstallEngine {
             // MARK: - Reauthorize / Repackage
             if case .reauthorize = source {
                 stageEvent(.finished, L("授权已重新写入"))
-                log("重新授权完成（未安装任何应用）")
+                log("Cấp quyền lại hoàn tất (chưa cài ứng dụng nào)")
                 onEvent(.finished(InstallReport(appName: L("设备授权"), bundleIdentifier: nil,
                                                 installed: true, message: L("设备授权已重新写入"))))
                 return
@@ -153,16 +153,16 @@ extension InstallEngine {
             case .localDevVPN:
                 guard let bundled = Bundle.main.url(forResource: bundledLocalDevVPNResource,
                                                     withExtension: "ipa") else {
-                    throw InstallFailure(message: "内置 LocalDevVPN IPA 缺失")
+                    throw InstallFailure(message: "Thiếu IPA LocalDevVPN tích hợp")
                 }
                 ipaToInstall = bundled
                 appName = "LocalDevVPN"
                 bundleID = "com.jkcoxson.LocalDevVPN"
                 let size = (try? bundled.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-                log("使用内置 LocalDevVPN IPA（\(size) 字节，已针对 3u 授权重新个性化）")
+                log("Dùng IPA LocalDevVPN tích hợp (\(size) byte, đã cá nhân hoá lại theo cấp quyền 3u)")
                 onEvent(.progress(1.0))
             case .reauthorize:
-                throw InstallFailure(message: "重新授权流程不应进入 IPA 处理阶段")
+                throw InstallFailure(message: "Quy trình cấp quyền lại không nên vào giai đoạn xử lý IPA")
             case .ipaFile(let url):
                 stageEvent(.repackage, L("正在读取 IPA 文件…"))
                 let scoped = url.startAccessingSecurityScopedResource()
@@ -176,8 +176,8 @@ extension InstallEngine {
                 ipaToInstall = output
                 appName = result.displayName ?? source.displayName
                 bundleID = result.bundleIdentifier
-                log("IPA 处理完成：SINF 修改 \(result.modifiedSINFs) 个，跳过 \(result.skippedSINFs) 个"
-                    + "（共 \(result.totalSINFs) 个）")
+                log("Xử lý IPA hoàn tất: đã sửa  \(result.modifiedSINFs)  SINF, bỏ qua  \(result.skippedSINFs)"
+                    + "(tổng cộng  \(result.totalSINFs) )")
                 onEvent(.progress(1.0))
             }
             try checkCancelled()
@@ -208,12 +208,12 @@ extension InstallEngine {
                 let mb = sent / (1024 * 1024)
                 if mb != lastLoggedMB && mb % 4 == 0 {
                     lastLoggedMB = mb
-                    log("已上传 \(mb) MB / \(max(1, total / (1024 * 1024))) MB")
+                    log("Đã tải lên \(mb) MB / \(max(1, total / (1024 * 1024))) MB")
                 }
             }
             AfcIO.close(handle: writeHandle)
             closed = true
-            log("上传完成：\(sent) 字节 → \(remotePath)")
+            log("Tải lên hoàn tất: \(sent) byte → \(remotePath)")
             onEvent(.progress(1.0))
             try checkCancelled()
 
@@ -229,7 +229,7 @@ extension InstallEngine {
             do {
                 skipped = try runInstall()
             } catch let failure as InstallFailure where skipAuth && isKeybagMismatch(failure.message) {
-                log("安装提示 keybag 授权不匹配，回退完整授权同步后重试")
+                log("Cài đặt báo cấp quyền keybag không khớp, quay lại đồng bộ cấp quyền đầy đủ rồi thử lại")
                 stageEvent(.install, L("授权失效，正在重新授权并重试…"))
                 try performAuthorization(adapter: adapter, handshake: handshake, afc: afc,
                                          udid: udid, fpCert: fpCert, fpDeviceType: fpDeviceType,
@@ -241,9 +241,9 @@ extension InstallEngine {
                 skipped = try runInstall()
             }
             if skipped {
-                log("设备上已安装 \(appName)，跳过重复安装")
+                log("Thiết bị đã cài  \(appName), bỏ qua cài trùng")
             } else {
-                log("installd 安装完成")
+                log("installd cài đặt hoàn tất")
             }
 
             stageEvent(.finished, skipped ? L("已安装") : L("安装完成"))
@@ -254,7 +254,7 @@ extension InstallEngine {
                                                 : String(format: L("%@ 已安装"), appName))))
         } catch {
             if !(error is InstallFailure) || (error as? InstallFailure)?.message != L("已取消") {
-                log("阶段 \(stage.rawValue) 出错：\(error.localizedDescription)")
+                log("Giai đoạn \(stage.rawValue) gặp lỗi: \(error.localizedDescription)")
             }
             finishFailure(error)
         }
@@ -274,7 +274,7 @@ extension InstallEngine {
                                              log: @escaping (String) -> Void,
                                              onEvent: @escaping (InstallEvent) -> Void) throws {
         func checkCancelled() throws {
-            if cancelToken.isCancelled { throw InstallFailure(message: "已取消") }
+            if cancelToken.isCancelled { throw InstallFailure(message: "Đã hủy") }
         }
         func progress(_ value: Double) {
             if announceProgress { onEvent(.progress(value)) }
@@ -282,19 +282,19 @@ extension InstallEngine {
         if announceProgress { stageEvent(.authorize, L("正在向 3u 验证设备…")) }
         let threeU = ThreeUClient()
         let step2 = try threeU.step2(udid: udid, log: log)
-        log(String(format: "step2 通过：value=0x%08x Grappa %d 字节", step2.value, step2.grappa.count))
+        log(String(format: "step2 đạt: value=0x%08x Grappa %d byte", step2.value, step2.grappa.count))
         progress(0.25)
         try checkCancelled()
 
         guard let atcPort = rsdServicePort(handshake: handshake,
                                            name: "com.apple.atc.shim.remote", log: log) else {
-            throw InstallFailure(message: "RSD 没有公布 com.apple.atc.shim.remote")
+            throw InstallFailure(message: "RSD không công bố com.apple.atc.shim.remote")
         }
         var atcStreamRaw: OpaquePointer? = nil
         if let err = adapter_connect(adapter, atcPort, &atcStreamRaw) {
             throw ffiFailure(err)
         }
-        guard let atcStream = atcStreamRaw else { throw InstallFailure(message: "ATC 流句柄为空") }
+        guard let atcStream = atcStreamRaw else { throw InstallFailure(message: "Tay cầm luồng ATC trống") }
         defer { if let atcStreamRaw { idevice_stream_free(atcStreamRaw) } }
 
         let atcConnection = AtcConnection(adapterStream: atcStream, log: log)
@@ -307,15 +307,15 @@ extension InstallEngine {
         case .failure(let failure): throw InstallFailure(message: failure.message)
         }
         guard let readyGrappa = outcome.readyGrappa, !readyGrappa.isEmpty else {
-            throw InstallFailure(message: "ReadyForSync 里没有 DeviceInfo.Grappa")
+            throw InstallFailure(message: "Trong ReadyForSync không có DeviceInfo.Grappa")
         }
-        log("ReadyForSync 完成，DeviceInfo.Grappa=\(readyGrappa.count) 字节")
+        log("ReadyForSync hoàn tất, DeviceInfo.Grappa=\(readyGrappa.count) byte")
         progress(0.5)
         try checkCancelled()
 
         let rq = try AfcIO.readFile(client: afc, path: "/AirFair/sync/afsync.rq")
         let rqSig = try AfcIO.readFile(client: afc, path: "/AirFair/sync/afsync.rq.sig")
-        log("读取 afsync.rq=\(rq.count) 字节，afsync.rq.sig=\(rqSig.count) 字节")
+        log("Đọc afsync.rq=\(rq.count) byte，afsync.rq.sig=\(rqSig.count) byte")
         progress(0.65)
 
         if announceProgress { stageEvent(.authorize, L("正在提交 step3 授权…")) }
@@ -323,21 +323,21 @@ extension InstallEngine {
                                      step2Value: step2.value, udid: udid,
                                      certificate: fpCert, readyGrappa: readyGrappa,
                                      rq: rq, rqSig: rqSig, log: log)
-        if !step3.crcMatches { log("警告：step3 响应 CRC 不匹配（继续）") }
-        log("step3 通过：afsync.rs=\(step3.rs.count) 字节，afsync.rs.sig=\(step3.rsSig.count) 字节")
+        if !step3.crcMatches { log("Cảnh báo: CRC phản hồi step3 không khớp (tiếp tục)") }
+        log("step3 đạt: afsync.rs=\(step3.rs.count) byte，afsync.rs.sig=\(step3.rsSig.count) byte")
         progress(0.8)
 
         try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs", data: step3.rs)
         try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig)
-        log("已写入 /AirFair/sync/afsync.rs 与 .sig")
+        log("Đã ghi /AirFair/sync/afsync.rs và .sig")
 
         switch AtcHandshake.finishSync(connection: atcConnection, cancelToken: cancelToken, log: log) {
         case .success:
-            log("FinishedSyncingMetadata 已发送")
+            log("Đã gửi FinishedSyncingMetadata")
         case .failure(let failure):
             throw InstallFailure(message: failure.message)
         }
-        log("授权同步完成" + (step3.numbers.isEmpty ? ""
+        log("Đồng bộ cấp quyền hoàn tất" + (step3.numbers.isEmpty ? ""
             : "（auth numbers: \(String(decoding: step3.numbers, as: UTF8.self))）"))
         progress(1.0)
         onEvent(.authorized(udid: udid))
@@ -371,13 +371,13 @@ extension InstallEngine {
                 break
             }
         }
-        guard let port else { throw InstallFailure(message: "RSD 没有公布 installation_proxy 服务") }
+        guard let port else { throw InstallFailure(message: "RSD không công bố dịch vụ installation_proxy") }
 
         var streamRaw: OpaquePointer? = nil
         if let err = adapter_connect(adapter, port, &streamRaw) {
             throw ffiFailure(err)
         }
-        guard let stream = streamRaw else { throw InstallFailure(message: "InstallationProxy 流句柄为空") }
+        guard let stream = streamRaw else { throw InstallFailure(message: "Tay cầm luồng InstallationProxy trống") }
         defer { idevice_stream_free(stream) }
 
         let connection = AtcConnection(adapterStream: stream, log: log)
@@ -407,15 +407,15 @@ extension InstallEngine {
             while true {
                 if cancelToken.isCancelled { throw InstallFailure(message: L("已取消")) }
                 if ProcessInfo.processInfo.systemUptime >= deadline || connection.wasForceClosed {
-                    throw InstallFailure(message: "等待 installd 回复超时")
+                    throw InstallFailure(message: "Chờ phản hồi installd hết thời gian")
                 }
                 switch connection.nextBigEndianFrame() {
                 case .failure(let message):
                     if cancelToken.isCancelled { throw InstallFailure(message: L("已取消")) }
                     if ProcessInfo.processInfo.systemUptime >= deadline || connection.wasForceClosed {
-                        throw InstallFailure(message: "等待 installd 回复超时")
+                        throw InstallFailure(message: "Chờ phản hồi installd hết thời gian")
                     }
-                    throw InstallFailure(message: "读取 installd 回复失败：\(message)")
+                    throw InstallFailure(message: "Đọc phản hồi installd thất bại: \(message)")
                 case .frame(let reply):
                     return reply
                 }
@@ -433,7 +433,7 @@ extension InstallEngine {
                 ],
             ]
             if let error = connection.sendBigEndianPlist(lookup) {
-                log("发送 Lookup 失败（继续按未安装处理）：\(error)")
+                log("Gửi Lookup thất bại (tiếp tục xử lý như chưa cài): \(error)")
             } else {
                 do {
                     let reply = try readReply(deadline: deadline)
@@ -442,12 +442,12 @@ extension InstallEngine {
                         alreadyInstalled = true
                         let version = installed["CFBundleShortVersionString"] as? String ?? "?"
                         let path = installed["Path"] as? String ?? ""
-                        log("设备已安装 \(bundleID) 版本 \(version) \(path)")
+                        log("Thiết bị đã cài  \(bundleID) phiên bản \(version) \(path)")
                     } else {
-                        log("设备未安装 \(bundleID)")
+                        log("Thiết bị chưa cài  \(bundleID)")
                     }
                 } catch {
-                    log("Lookup 失败（继续按未安装处理）：\(error.localizedDescription)")
+                    log("Lookup thất bại (tiếp tục xử lý như chưa cài): \(error.localizedDescription)")
                 }
             }
         }
@@ -458,7 +458,7 @@ extension InstallEngine {
                 onProgress(1)
                 return true
             }
-            log("改用 Upgrade 命令覆盖已安装的 \(bundleIdentifier ?? "应用")")
+            log("Chuyển sang lệnh Upgrade để ghi đè bản đã cài  \(bundleIdentifier ?? "ứng dụng")")
         }
 
         let command = alreadyInstalled ? "Upgrade" : "Install"
@@ -468,9 +468,9 @@ extension InstallEngine {
             "PackagePath": remotePath,
         ]
         if let error = connection.sendBigEndianPlist(commandPlist) {
-            throw InstallFailure(message: "发送 \(command) 命令失败：\(error)")
+            throw InstallFailure(message: "Gửi \(command) lệnh thất bại: \(error)")
         }
-        log("已发送 \(command) 命令，等待 installd 返回…")
+        log("Đã gửi \(command) lệnh, chờ installd phản hồi…")
 
         while true {
             let reply: [String: Any]
@@ -478,17 +478,17 @@ extension InstallEngine {
                 reply = try readReply(deadline: deadline)
             } catch {
                 if ProcessInfo.processInfo.systemUptime >= deadline || connection.wasForceClosed {
-                    throw InstallFailure(message: "安装超时（\(Int(timeout)) 秒）")
+                    throw InstallFailure(message: "Cài đặt hết thời gian chờ (\(Int(timeout)) giây)")
                 }
                 throw error
             }
             log("installd ← \(reply)")
             if let description = reply["ErrorDescription"] as? String {
-                throw InstallFailure(message: "安装失败：\(description)")
+                throw InstallFailure(message: "Cài đặt thất bại: \(description)")
             }
             if let error = reply["Error"], !(error is NSNull) {
                 let text = (reply["ErrorString"] as? String) ?? "\(error)"
-                throw InstallFailure(message: "安装失败：\(text)")
+                throw InstallFailure(message: "Cài đặt thất bại: \(text)")
             }
             let status = reply["Status"] as? String
             if let percent = (reply["PercentComplete"] as? NSNumber)?.doubleValue {
@@ -521,7 +521,7 @@ extension InstallEngine {
         if let err = lockdownd_connect_rsd(adapter, handshake, &client) {
             throw ffiFailure(err)
         }
-        guard let client else { throw InstallFailure(message: "lockdown 句柄为空") }
+        guard let client else { throw InstallFailure(message: "Tay cầm lockdown trống") }
         defer { lockdownd_client_free(client) }
 
         var info = DeviceInfo()
@@ -543,7 +543,7 @@ extension InstallEngine {
                                        log: @escaping (String) -> Void) -> String? {
         var value: plist_t? = nil
         let err = fetchLockdownValue(client: client, key: key, domain: domain, value: &value)
-        if let err { log("lockdownd_get_value \(key) 失败：\(AfcIO.describe(err))"); idevice_error_free(err); return nil }
+        if let err { log("lockdownd_get_value \(key) thất bại: \(AfcIO.describe(err))"); idevice_error_free(err); return nil }
         guard let value else { return nil }
         defer { plist_free(value) }
         var stringPtr: UnsafeMutablePointer<CChar>? = nil
@@ -558,7 +558,7 @@ extension InstallEngine {
                                      log: @escaping (String) -> Void) -> Data? {
         var value: plist_t? = nil
         let err = fetchLockdownValue(client: client, key: key, domain: domain, value: &value)
-        if let err { log("lockdownd_get_value \(key) 失败：\(AfcIO.describe(err))"); idevice_error_free(err); return nil }
+        if let err { log("lockdownd_get_value \(key) thất bại: \(AfcIO.describe(err))"); idevice_error_free(err); return nil }
         guard let value else { return nil }
         defer { plist_free(value) }
         var dataPtr: UnsafeMutablePointer<CChar>? = nil
@@ -574,7 +574,7 @@ extension InstallEngine {
                                      log: @escaping (String) -> Void) -> UInt64? {
         var value: plist_t? = nil
         let err = fetchLockdownValue(client: client, key: key, domain: domain, value: &value)
-        if let err { log("lockdownd_get_value \(key) 失败：\(AfcIO.describe(err))"); idevice_error_free(err); return nil }
+        if let err { log("lockdownd_get_value \(key) thất bại: \(AfcIO.describe(err))"); idevice_error_free(err); return nil }
         guard let value else { return nil }
         defer { plist_free(value) }
         var number: UInt64 = 0
@@ -606,7 +606,7 @@ extension InstallEngine {
         var info: UnsafeMutablePointer<CRsdService>? = nil
         let err = name.withCString { rsd_get_service_info(handshake, $0, &info) }
         if let err {
-            log("rsd_get_service_info \(name) 失败：\(AfcIO.describe(err))")
+            log("rsd_get_service_info \(name) thất bại: \(AfcIO.describe(err))")
             idevice_error_free(err)
             return nil
         }

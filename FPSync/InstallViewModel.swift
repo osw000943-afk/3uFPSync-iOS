@@ -177,7 +177,7 @@ final class InstallViewModel: ObservableObject {
         pairingName = L("已保存的配对文件")
         pairingByteCount = data.count
         excludePairingFromBackup()
-        appendLog("已载入本机保存的配对记录（\(kind.rawValue)，\(data.count) 字节）")
+        appendLog("Đã nạp bản ghi ghép nối đã lưu trên máy (\(kind.rawValue)，\(data.count) byte）")
     }
 
     /// Write the pairing record with file protection and keep it out of backups.
@@ -200,18 +200,18 @@ final class InstallViewModel: ObservableObject {
             let values = try url.resourceValues(forKeys: [.fileSizeKey])
             if let size = values.fileSize, size > maxPairingBytes {
                 importError = String(format: L("文件太大（%d 字节），不是有效的配对文件。"), size)
-                appendLog("导入失败：文件过大（\(size) 字节）")
+                appendLog("Nhập thất bại: tệp quá lớn (\(size) byte）")
                 return
             }
             let data = try Data(contentsOf: url)
             guard data.count <= maxPairingBytes else {
                 importError = String(format: L("文件太大（%d 字节），不是有效的配对文件。"), data.count)
-                appendLog("导入失败：文件过大（\(data.count) 字节）")
+                appendLog("Nhập thất bại: tệp quá lớn (\(data.count) byte）")
                 return
             }
             guard let kind = PairingRecord.detectKind(data: data) else {
                 importError = L("这个文件不是配对文件：缺少远程配对或传统配对所需的字段。")
-                appendLog("导入失败：无法识别的配对文件 \(url.lastPathComponent)")
+                appendLog("Nhập thất bại: không nhận diện được tệp ghép nối \(url.lastPathComponent)")
                 return
             }
             try savePairing(data)
@@ -221,10 +221,10 @@ final class InstallViewModel: ObservableObject {
             pairingByteCount = data.count
             importError = nil
             pairingFeedbackCount += 1
-            appendLog("已导入配对文件 \(url.lastPathComponent)，类型=\(kind.rawValue)，大小=\(data.count) 字节")
+            appendLog("Đã nhập tệp ghép nối \(url.lastPathComponent), loại=\(kind.rawValue), kích thước=\(data.count) byte")
         } catch {
             importError = String(format: L("读取失败：%@"), error.localizedDescription)
-            appendLog("导入失败：\(error.localizedDescription)")
+            appendLog("Nhập thất bại: \(error.localizedDescription)")
         }
     }
 
@@ -233,19 +233,19 @@ final class InstallViewModel: ObservableObject {
     func adoptWirelessPairing(_ data: Data) {
         guard data.count <= maxPairingBytes else {
             importError = String(format: L("无线配对返回的记录过大（%d 字节），已拒绝保存。"), data.count)
-            appendLog("无线配对记录被拒绝：\(data.count) 字节")
+            appendLog("Bản ghi ghép nối không dây bị từ chối: \(data.count) byte")
             return
         }
         guard let kind = PairingRecord.detectKind(data: data) else {
             importError = L("无线配对返回的记录无法识别，请重试或改用导入配对文件。")
-            appendLog("无线配对记录被拒绝：无法识别，\(data.count) 字节")
+            appendLog("Bản ghi ghép nối không dây bị từ chối: không nhận diện được, \(data.count) byte")
             return
         }
         do {
             try savePairing(data)
         } catch {
             importError = String(format: L("配对记录保存失败：%@"), error.localizedDescription)
-            appendLog("无线配对记录保存失败：\(error.localizedDescription)")
+            appendLog("Lưu bản ghi ghép nối không dây thất bại: \(error.localizedDescription)")
             return
         }
         pairingData = data
@@ -254,7 +254,7 @@ final class InstallViewModel: ObservableObject {
         pairingByteCount = data.count
         importError = nil
         pairingFeedbackCount += 1
-        appendLog("已保存无线配对记录，类型=\(kind.rawValue)，大小=\(data.count) 字节")
+        appendLog("Đã lưu bản ghi ghép nối không dây, loại=\(kind.rawValue), kích thước=\(data.count) byte")
     }
 
     func clearPairing() {
@@ -263,7 +263,7 @@ final class InstallViewModel: ObservableObject {
         pairingKind = nil
         pairingName = nil
         pairingByteCount = 0
-        appendLog("已清除配对记录")
+        appendLog("Đã xoá bản ghi ghép nối")
     }
 
     // MARK: - Imported IPA library
@@ -292,7 +292,7 @@ final class InstallViewModel: ObservableObject {
             selectedIPAIDs.formUnion(added.map(\.id))
             persistSelection()
             for item in added {
-                appendLog("已导入 IPA：\(item.originalName)，大小 \(byteCountText(item.byteCount))")
+                appendLog("Đã nhập IPA: \(item.originalName), kích thước  \(byteCountText(item.byteCount))")
             }
         }
     }
@@ -323,7 +323,7 @@ final class InstallViewModel: ObservableObject {
             for (record, error) in outcomes {
                 if let record {
                     newIDs.insert(record.id)
-                    self.appendLog("已导入 IPA：\(record.originalName)，大小 \(byteCountText(record.byteCount))")
+                    self.appendLog("Đã nhập IPA: \(record.originalName), kích thước  \(byteCountText(record.byteCount))")
                 } else if let error {
                     failures.append(error)
                 }
@@ -403,13 +403,13 @@ final class InstallViewModel: ObservableObject {
         guard let configuration = makeConfiguration(skipAuthorization: skipAuthorization) else {
             installError = L("尚未配对。请先在“设置”里完成无线配对或导入配对文件。")
             failureFeedbackCount += 1
-            appendLog("无法开始安装：缺少配对记录")
+            appendLog("Không thể bắt đầu cài đặt: thiếu bản ghi ghép nối")
             return
         }
         if case .ipaFile(let url) = source, !FileManager.default.fileExists(atPath: url.path) {
             installError = L("所选 IPA 文件已不可用，请重新选择。")
             failureFeedbackCount += 1
-            appendLog("无法开始安装：IPA 文件不存在")
+            appendLog("Không thể bắt đầu cài đặt: tệp IPA không tồn tại")
             return
         }
 
@@ -436,9 +436,9 @@ final class InstallViewModel: ObservableObject {
                                          lockdownPort: configuration.lockdownPort,
                                          remotePairingPort: configuration.remotePairingPort)
 
-        appendLog("=== 开始安装 \(source.displayName) ===")
-        appendLog("对端 \(configuration.peerIP)，lockdown 端口 \(configuration.lockdownPort)，"
-            + "远程配对端口 \(configuration.remotePairingPort)，配对方式=\(configuration.pairingKind.rawValue)")
+        appendLog("=== Bắt đầu cài đặt \(source.displayName) ===")
+        appendLog("Đầu bên kia \(configuration.peerIP)，cổng lockdown \(configuration.lockdownPort)，"
+            + "cổng ghép nối từ xa \(configuration.remotePairingPort)，Cách ghép nối=\(configuration.pairingKind.rawValue)")
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             InstallEngine.run(configuration: configuration, source: source, cancelToken: token) { event in
@@ -473,13 +473,13 @@ final class InstallViewModel: ObservableObject {
         for item in items where !FileManager.default.fileExists(atPath: item.fileURL.path) {
             installError = L("所选 IPA 文件已不可用，请重新选择。")
             failureFeedbackCount += 1
-            appendLog("无法开始批量安装：IPA 文件不存在 \(item.originalName)")
+            appendLog("Không thể bắt đầu cài đặt hàng loạt: tệp IPA không tồn tại \(item.originalName)")
             return
         }
         guard let configuration = makeConfiguration(skipAuthorization: hasStoredAuthorization) else {
             installError = L("尚未配对。请先在“设置”里完成无线配对或导入配对文件。")
             failureFeedbackCount += 1
-            appendLog("无法开始安装：缺少配对记录")
+            appendLog("Không thể bắt đầu cài đặt: thiếu bản ghi ghép nối")
             return
         }
 
@@ -505,9 +505,9 @@ final class InstallViewModel: ObservableObject {
         lastRunConfig = RunConfiguration(peerIP: configuration.peerIP,
                                          lockdownPort: configuration.lockdownPort,
                                          remotePairingPort: configuration.remotePairingPort)
-        appendLog("=== 开始批量安装 \(items.count) 个 IPA ===")
-        appendLog("对端 \(configuration.peerIP)，lockdown 端口 \(configuration.lockdownPort)，"
-            + "远程配对端口 \(configuration.remotePairingPort)，配对方式=\(configuration.pairingKind.rawValue)")
+        appendLog("=== Bắt đầu cài đặt hàng loạt \(items.count)  IPA ===")
+        appendLog("Đầu bên kia \(configuration.peerIP)，cổng lockdown \(configuration.lockdownPort)，"
+            + "cổng ghép nối từ xa \(configuration.remotePairingPort)，Cách ghép nối=\(configuration.pairingKind.rawValue)")
 
         Task { @MainActor [weak self] in
             guard let self else { return }
@@ -541,7 +541,7 @@ final class InstallViewModel: ObservableObject {
         itemProgress = 0
         receivedFinished = false
         progress = Double(index) / Double(max(1, total))
-        appendLog("=== 开始安装 \(source.displayName)（\(index + 1)/\(total)） ===")
+        appendLog("=== Bắt đầu cài đặt \(source.displayName)（\(index + 1)/\(total)） ===")
     }
 
     /// Re-run only the AirFair authorization sync (no IPA install).
@@ -593,7 +593,7 @@ final class InstallViewModel: ObservableObject {
         cancelRequested = true
         stageMessage = L("正在取消安装…")
         currentCancel?.cancel()
-        appendLog("已请求取消安装")
+        appendLog("Đã yêu cầu huỷ cài đặt")
     }
 
     func retryLastInstall() {
@@ -645,7 +645,7 @@ final class InstallViewModel: ObservableObject {
             }
         case .progress(let value):
             // Engine progress is stage-local (0...1); map it into one continuous
-            // 0...1 span from 连接设备 to 完成 and never move backwards.
+            // 0...1 span from kết nối thiết bị to hoàn tất and never move backwards.
             let sub = min(max(value, 0), 1)
             let range = stageRange(for: activeStage ?? .prepare)
             let mapped = range.lowerBound + (range.upperBound - range.lowerBound) * sub
@@ -666,9 +666,9 @@ final class InstallViewModel: ObservableObject {
                 stageMessage = report.message
                 updateItemProgress(1)
                 if report.installed {
-                    appendLog("=== 安装完成：\(report.appName) ===")
+                    appendLog("=== Cài đặt hoàn tất: \(report.appName) ===")
                 } else {
-                    appendLog("=== 安装未完成：\(report.appName)：\(report.message) ===")
+                    appendLog("=== Cài đặt chưa hoàn tất: \(report.appName)：\(report.message) ===")
                 }
                 if let continuation = batchContinuation {
                     batchContinuation = nil
@@ -689,7 +689,7 @@ final class InstallViewModel: ObservableObject {
                 appendLog("=== \(doneLabel)：\(report.appName) ===")
             } else {
                 let trimmed = report.message.trimmingCharacters(in: .whitespacesAndNewlines)
-                if trimmed == "已取消" || (cancelRequested && trimmed.isEmpty) {
+                if trimmed == L("已取消") || trimmed == "Đã hủy" || (cancelRequested && trimmed.isEmpty) {
                     installError = L("已取消安装")
                 } else {
                     installError = trimmed.isEmpty ? L("安装未完成，请查看日志了解详情。") : trimmed
@@ -719,7 +719,7 @@ final class InstallViewModel: ObservableObject {
             installError = (token.isCancelled || cancelRequested)
                 ? L("已取消安装") : L("安装未完成，请查看日志了解详情。")
             failureFeedbackCount += 1
-            appendLog("=== 批量安装结束：\(installError ?? "") ===")
+            appendLog("=== Cài đặt hàng loạt kết thúc: \(installError ?? "") ===")
             return
         }
         let successCount = batchReports.filter { $0.installed }.count
@@ -736,13 +736,13 @@ final class InstallViewModel: ObservableObject {
             failureFeedbackCount += 1
         }
         if token.isCancelled || cancelRequested {
-            appendLog("批量安装已取消，剩余项目未安装")
+            appendLog("Đã huỷ cài đặt hàng loạt, các mục còn lại chưa cài")
         }
-        appendLog("=== 批量安装完成：成功 \(successCount) 个，失败 \(failedCount) 个 ===")
+        appendLog("=== Cài đặt hàng loạt hoàn tất: thành công  \(successCount)  mục, thất bại  \(failedCount) mục ===")
     }
 
     /// Global 0...1 span owned by each stage, so the progress bar runs
-    /// continuously from 连接设备 to 完成 instead of restarting per stage.
+    /// continuously from kết nối thiết bị to hoàn tất instead of restarting per stage.
     private func stageRange(for stage: InstallStage) -> ClosedRange<Double> {
         if activeSource == .reauthorize {
             switch stage {
@@ -761,7 +761,7 @@ final class InstallViewModel: ObservableObject {
         }
     }
 
-    /// Text shown under a completed stage (never the last "正在…" message).
+    /// Text shown under a completed stage (never the last "Đang…" message).
     private func completionText(for stage: InstallStage) -> String {
         switch stage {
         case .prepare: return L("设备连接完成")
@@ -791,7 +791,7 @@ final class InstallViewModel: ObservableObject {
             installError = L("安装未完成，请查看日志了解详情。")
         }
         failureFeedbackCount += 1
-        appendLog("=== 安装结束：\(installError ?? "") ===")
+        appendLog("=== Cài đặt kết thúc: \(installError ?? "") ===")
     }
 
     private func makeConfiguration(skipAuthorization: Bool = false) -> InstallEngine.Configuration? {
@@ -823,27 +823,27 @@ final class InstallViewModel: ObservableObject {
     func exportLogText() -> String {
         let device = UIDevice.current
         var header: [String] = []
-        header.append("\(appDisplayName) 安装日志")
-        header.append("App 版本: \(appDisplayName) \(appVersionText)")
-        header.append("系统: \(device.systemName) \(device.systemVersion) "
+        header.append("\(appDisplayName) nhật ký cài đặt")
+        header.append("Phiên bản App: \(appDisplayName) \(appVersionText)")
+        header.append("Hệ thống: \(device.systemName) \(device.systemVersion) "
             + "(\(ProcessInfo.processInfo.operatingSystemVersionString))")
-        header.append("设备: \(device.model)")
-        header.append("配对方式: \(pairingKind?.rawValue ?? "未配对")"
+        header.append("Thiết bị: \(device.model)")
+        header.append("Cách ghép nối: \(pairingKind?.rawValue ?? "Chưa ghép nối")"
             + (pairingName.map { "（\($0)）" } ?? ""))
         if let config = lastRunConfig {
-            header.append("隧道: 对端 \(config.peerIP)，lockdown 端口 \(config.lockdownPort)，"
-                + "远程配对端口 \(config.remotePairingPort)")
+            header.append("Đường hầm: Đầu bên kia \(config.peerIP)，cổng lockdown \(config.lockdownPort)，"
+                + "cổng ghép nối từ xa \(config.remotePairingPort)")
         } else {
             let defaults = UserDefaults.standard
             let rawIP = (defaults.string(forKey: "peerIP") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let lockdown = (defaults.string(forKey: "lockdownPort") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let remote = (defaults.string(forKey: "remotePairingPort") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-            header.append("隧道: 对端 \(rawIP.isEmpty ? "10.7.0.1" : rawIP)，"
-                + "lockdown 端口 \(lockdown.isEmpty ? "62078" : lockdown)，"
-                + "远程配对端口 \(remote.isEmpty ? "49152" : remote)")
+            header.append("Đường hầm: Đầu bên kia \(rawIP.isEmpty ? "10.7.0.1" : rawIP)，"
+                + "cổng lockdown \(lockdown.isEmpty ? "62078" : lockdown)，"
+                + "cổng ghép nối từ xa \(remote.isEmpty ? "49152" : remote)")
         }
-        header.append("内置回环: \(loopback.isAvailable ? loopback.statusTitle : "不可用")")
-        header.append("导出时间: \(DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .medium))")
+        header.append("loopback tích hợp: \(loopback.isAvailable ? loopback.statusTitle : "không khả dụng")")
+        header.append("Thời gian xuất: \(DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .medium))")
         header.append(String(repeating: "-", count: 36))
         return (header + [logText]).joined(separator: "\n")
     }

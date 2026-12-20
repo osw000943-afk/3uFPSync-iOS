@@ -63,17 +63,17 @@ enum ThreeUPack {
 
     static func parsePack(_ data: Data) throws -> Pack {
         guard data.count >= 12 else {
-            throw Failure(message: "响应包太短（\(data.count) 字节）")
+            throw Failure(message: "Gói phản hồi quá ngắn (\(data.count) byte）")
         }
         let magicValue = readUInt32(data, 0)
         guard magicValue == magic else {
-            throw Failure(message: String(format: "响应 magic 不对：0x%08x", magicValue))
+            throw Failure(message: String(format: "magic phản hồi không đúng: 0x%08x", magicValue))
         }
         let kind = readUInt16(data, 4)
         let crc = readUInt16(data, 6)
         let length = Int(readUInt32(data, 8))
         guard length > 0, data.count >= 12 + length else {
-            throw Failure(message: "响应包被截断：header len \(length)，实际 \(data.count - 12)")
+            throw Failure(message: "Gói phản hồi bị cắt ngắn: header len  \(length), thực tế  \(data.count - 12)")
         }
         let start = data.startIndex
         let payload = data.subdata(in: (start + 12)..<(start + 12 + length))
@@ -105,19 +105,19 @@ enum ThreeUPack {
         let base = response.startIndex
         if response.count >= 6, readUInt32(response, 0) == magic, response[base + 4] == 0xC9 {
             let code = response[base + 5]
-            throw Failure(message: String(format: "step2 服务器返回错误码 0x%02x", code))
+            throw Failure(message: String(format: "step2 máy chủ trả mã lỗi 0x%02x", code))
         }
         let pack = try parsePack(response)
         guard pack.kind == step2ResponseKind else {
-            throw Failure(message: String(format: "step2 响应类型不对：0x%04x", pack.kind))
+            throw Failure(message: String(format: "step2 loại phản hồi không đúng: 0x%04x", pack.kind))
         }
         guard pack.payload.count >= 8 else {
-            throw Failure(message: "step2 响应太短（\(pack.payload.count) 字节）")
+            throw Failure(message: "step2 phản hồi quá ngắn (\(pack.payload.count) byte）")
         }
         let value = readUInt32(pack.payload, 0)
         let grappaLength = Int(readUInt32(pack.payload, 4))
         guard grappaLength > 0, 8 + grappaLength <= pack.payload.count else {
-            throw Failure(message: "step2 Grappa 长度异常：\(grappaLength)")
+            throw Failure(message: "step2 độ dài Grappa bất thường: \(grappaLength)")
         }
         let start = pack.payload.startIndex
         let grappa = pack.payload.subdata(in: (start + 8)..<(start + 8 + grappaLength))
@@ -175,7 +175,7 @@ enum ThreeUPack {
             }()
             if !isErrorCodePack {
                 let code = response[base + 5]
-                throw Failure(message: String(format: "step3 服务器返回错误码 0x%02x", code))
+                throw Failure(message: String(format: "step3 máy chủ trả mã lỗi 0x%02x", code))
             }
         }
         let pack = try parsePack(response)
@@ -183,24 +183,24 @@ enum ThreeUPack {
         case step3ResponseKind:
             return try parseStep3Success(pack)
         case step3ErrorKind:
-            throw Failure(message: "step3 服务器返回错误：\(step3ErrorMessage(from: pack.payload))")
+            throw Failure(message: "step3 máy chủ trả lỗi: \(step3ErrorMessage(from: pack.payload))")
         case step3ErrorCodeKind:
             guard pack.payload.count > 1 else {
-                throw Failure(message: "step3 服务器返回错误码（region 太短：\(pack.payload.count) 字节）")
+                throw Failure(message: "step3 máy chủ trả mã lỗi (region quá ngắn: \(pack.payload.count) byte）")
             }
             let code = pack.payload[pack.payload.startIndex + 1]
-            throw Failure(message: String(format: "step3 服务器返回错误码 0x%02x", code))
+            throw Failure(message: String(format: "step3 máy chủ trả mã lỗi 0x%02x", code))
         default:
-            throw Failure(message: String(format: "step3 响应类型不对：0x%04x", pack.kind))
+            throw Failure(message: String(format: "step3 loại phản hồi không đúng: 0x%04x", pack.kind))
         }
     }
 
     private static func decodeUDIDHex(_ raw: String) throws -> Data {
         guard let hex = normalizedUDIDHex(raw) else {
-            throw Failure(message: "UDID 不是十六进制：\(raw)")
+            throw Failure(message: "UDID không phải thập lục phân: \(raw)")
         }
         guard hex.count % 2 == 0 else {
-            throw Failure(message: "UDID 十六进制长度为奇数：\(hex.count)")
+            throw Failure(message: "Độ dài thập lục phân của UDID là số lẻ: \(hex.count)")
         }
         var bytes = Data(capacity: hex.count / 2)
         var index = hex.startIndex
@@ -208,7 +208,7 @@ enum ThreeUPack {
             let next = hex.index(index, offsetBy: 2)
             let pair = hex[index..<next]
             guard let byte = UInt8(pair, radix: 16) else {
-                throw Failure(message: "UDID 十六进制解码失败：\(pair)")
+                throw Failure(message: "Giải mã thập lục phân UDID thất bại: \(pair)")
             }
             bytes.append(byte)
             index = next
@@ -219,7 +219,7 @@ enum ThreeUPack {
     private static func step3ErrorMessage(from payload: Data) -> String {
         guard payload.count >= 4 else {
             return payload.isEmpty
-                ? "（空响应）"
+                ? "(phản hồi trống)"
                 : "0x" + payload.map { String(format: "%02x", $0) }.joined()
         }
         let declared = Int(readUInt32(payload, 0))
@@ -238,12 +238,12 @@ enum ThreeUPack {
         var offset = 0
         func readField(_ label: String) throws -> Data {
             guard offset + 4 <= payload.count else {
-                throw Failure(message: "step3 响应截断：读取 \(label) 长度时越界（region \(payload.count) 字节）")
+                throw Failure(message: "step3 phản hồi bị cắt ngắn: đọc  \(label) độ dài vượt giới hạn (region  \(payload.count) byte）")
             }
             let length = Int(readUInt32(payload, offset))
             offset += 4
             guard offset + length <= payload.count else {
-                throw Failure(message: "step3 响应截断：\(label) 声明 \(length) 字节，剩余 \(payload.count - offset)")
+                throw Failure(message: "step3 phản hồi bị cắt ngắn: \(label) khai báo \(length) byte, còn lại  \(payload.count - offset)")
             }
             let start = payload.startIndex + offset
             let field = payload.subdata(in: start..<(start + length))

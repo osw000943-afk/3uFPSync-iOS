@@ -44,18 +44,18 @@ final class ThreeUClient {
 
     func step2(udid: String, log: @escaping (String) -> Void) throws -> Step2Result {
         guard let hex = ThreeUPack.normalizedUDIDHex(udid) else {
-            throw Failure(message: "UDID 不是十六进制：\(udid)")
+            throw Failure(message: "UDID không phải thập lục phân: \(udid)")
         }
         let region = ThreeUPack.step2Region(udidHex: hex)
         let body = ThreeUPack.makePack(region: region, kind: ThreeUPack.step2RequestKind)
-        log("3u step2 POST \(Self.endpoint.absoluteString) udid=\(Self.dashed(hex)) body=\(body.count) 字节")
+        log("3u step2 POST \(Self.endpoint.absoluteString) udid=\(Self.dashed(hex)) body=\(body.count) byte")
 
         let response = try post(body: body, label: "step2", log: log)
         let result = try ThreeUPack.parseStep2Response(response)
         if !result.crcMatches {
-            log("3u step2 WARN CRC 不匹配（继续解析）")
+            log("3u step2 WARN CRC không khớp (tiếp tục phân tích)")
         }
-        log(String(format: "step2 响应值=0x%08x grappa=%ld 字节 ", result.value, result.grappa.count)
+        log(String(format: "step2 giá trị phản hồi=0x%08x grappa=%ld byte ", result.value, result.grappa.count)
             + Self.hexPrefix(result.grappa))
         return result
     }
@@ -92,15 +92,15 @@ final class ThreeUClient {
         log("3u step3 POST \(Self.endpoint.absoluteString) "
             + String(format: "type=%u key=%u step2=0x%08x", deviceType, keyTypeSupport, step2Value)
             + " cert=\(certificate.count) readyGrappa=\(readyGrappa.count) "
-            + "rq=\(rq.count) rqSig=\(rqSig.count) body=\(body.count) 字节")
+            + "rq=\(rq.count) rqSig=\(rqSig.count) body=\(body.count) byte")
 
         let response = try post(body: body, label: "step3", log: log)
         let result = try ThreeUPack.parseStep3Response(response)
         if !result.crcMatches {
-            log("3u step3 WARN CRC 不匹配（继续解析）")
+            log("3u step3 WARN CRC không khớp (tiếp tục phân tích)")
         }
-        log("step3 响应 rs=\(result.rs.count) 字节 rs.sig=\(result.rsSig.count) 字节 "
-            + "numbers=\(result.numbers.count) 字节")
+        log("step3 phản hồi rs=\(result.rs.count) byte rs.sig=\(result.rsSig.count) byte "
+            + "numbers=\(result.numbers.count) byte")
         return result
     }
 
@@ -180,13 +180,13 @@ final class ThreeUClient {
         task.resume()
         if semaphore.wait(timeout: .now() + 30) == .timedOut {
             task.cancel()
-            throw Failure(message: "\(label) 请求超时")
+            throw Failure(message: "\(label) yêu cầu hết thời gian chờ")
         }
         if let error = box.error {
-            throw Failure(message: "\(label) 网络错误：\(error.localizedDescription)")
+            throw Failure(message: "\(label) lỗi mạng: \(error.localizedDescription)")
         }
         guard let data = box.data else {
-            throw Failure(message: "\(label) 没有响应数据")
+            throw Failure(message: "\(label) không có dữ liệu phản hồi")
         }
         for header in box.setCookieHeaders {
             storeCookies(from: header)

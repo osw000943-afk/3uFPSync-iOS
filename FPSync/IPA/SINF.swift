@@ -20,7 +20,7 @@ struct SINFAtom {
 }
 
 enum SINFAtomCodec {
-    /// clear 内（"itun" magic 之后）的 atom 位置；样本最后一个 name atom 会被 8 字节零尾截断。
+    /// Vị trí atom trong clear (sau magic "itun"); name atom cuối của mẫu bị cắt bởi 8 byte 0 ở đuôi.
     struct InnerAtom {
         let type: String
         let payloadOffset: Int
@@ -42,12 +42,12 @@ enum SINFAtomCodec {
         var offset = 0
         while offset < bytes.count {
             guard offset + 8 <= bytes.count else {
-                throw IPAPersonalizerError.sinfMalformed("atom 头部被截断（偏移 \(offset)）")
+                throw IPAPersonalizerError.sinfMalformed("Phần đầu atom bị cắt ngắn (offset  \(offset)）")
             }
             let size = beU32(bytes, offset)
             let type = typeString(bytes, offset + 4)
             guard size >= 8, offset + size <= bytes.count else {
-                throw IPAPersonalizerError.sinfMalformed("atom \(type) 大小无效（偏移 \(offset)，大小 \(size)）")
+                throw IPAPersonalizerError.sinfMalformed("atom \(type) kích thước không hợp lệ (offset  \(offset), kích thước  \(size)）")
             }
             atoms.append(SINFAtom(type: type, payload: Array(bytes[(offset + 8)..<(offset + size)])))
             offset += size
@@ -60,11 +60,11 @@ enum SINFAtomCodec {
         for atom in atoms {
             let typeBytes = Array(atom.type.utf8)
             guard typeBytes.count == 4 else {
-                throw IPAPersonalizerError.sinfMalformed("atom 类型不是 4 字节：\(atom.type)")
+                throw IPAPersonalizerError.sinfMalformed("Loại atom không phải 4 byte: \(atom.type)")
             }
             let size = atom.payload.count + 8
             guard size <= Int(UInt32.max) else {
-                throw IPAPersonalizerError.sinfMalformed("atom 过大")
+                throw IPAPersonalizerError.sinfMalformed("atom quá lớn")
             }
             let s = UInt32(size)
             out.append(UInt8((s >> 24) & 0xFF))
@@ -86,12 +86,12 @@ enum SINFAtomCodec {
         while offset < clear.count {
             guard offset + 8 <= clear.count else {
                 if clear[offset...].allSatisfy({ $0 == 0 }) { break }
-                throw IPAPersonalizerError.sinfMalformed("内部 atom 头部被截断（偏移 \(offset)）")
+                throw IPAPersonalizerError.sinfMalformed("Phần đầu atom bên trong bị cắt ngắn (offset  \(offset)）")
             }
             let size = beU32(clear, offset)
             let type = typeString(clear, offset + 4)
             guard size >= 8 else {
-                throw IPAPersonalizerError.sinfMalformed("内部 atom \(type) 大小无效（偏移 \(offset)，大小 \(size)）")
+                throw IPAPersonalizerError.sinfMalformed("atom bên trong \(type) kích thước không hợp lệ (offset  \(offset), kích thước  \(size)）")
             }
             let payloadOffset = offset + 8
             let declaredPayload = size - 8
@@ -99,11 +99,11 @@ enum SINFAtomCodec {
                 atoms.append(InnerAtom(type: type, payloadOffset: payloadOffset, payloadLength: declaredPayload, declaredPayloadLength: declaredPayload, truncated: false))
                 offset = payloadOffset + declaredPayload
             } else if payloadOffset <= clear.count && type == "name" {
-                // 样本 priv 尾部 8 个零被剥出密文，导致 name atom 声明长度比密文内可用的多 8 字节。
+                // 8 byte 0 ở đuôi priv của mẫu bị tách khỏi bản mã, khiến độ dài khai báo của name atom dài hơn phần dùng được trong bản mã 8 byte.
                 atoms.append(InnerAtom(type: type, payloadOffset: payloadOffset, payloadLength: clear.count - payloadOffset, declaredPayloadLength: declaredPayload, truncated: true))
                 offset = clear.count
             } else {
-                throw IPAPersonalizerError.sinfMalformed("内部 atom \(type) 越界（偏移 \(offset)）")
+                throw IPAPersonalizerError.sinfMalformed("atom bên trong \(type) vượt giới hạn (offset  \(offset)）")
             }
         }
         return atoms
@@ -126,7 +126,7 @@ enum SINFProcessor {
         let privIndex: Int
     }
 
-    /// 解析并解密 SINF；校验 c1f2 明文布局。失败时抛出中文可读错误。
+    /// Phân tích và giải mã SINF; kiểm tra bố cục bản rõ c1f2. Khi thất bại sẽ ném lỗi dễ đọc.
     static func decrypt(sinfData: Data, credentialHex: String) throws -> SINFDecrypted {
         let parsed = try parseStructure([UInt8](sinfData))
         return try decrypt(parsed: parsed, credentialHex: credentialHex)
@@ -152,7 +152,7 @@ enum SINFProcessor {
             if atom.type == "name" {
                 if cString(payload) != targetNameBytes { innerIsTarget = false }
             } else if atom.type == "user" || atom.type == "key " {
-                // 4 字节的是 selector；16 字节的 key 是 work key，必须保留。
+                // Phần 4 byte là selector; key 16 byte là work key, phải giữ lại.
                 if atom.payloadLength == 4 {
                     let wanted = atom.type == "user" ? targetUser : targetKey
                     if payload != wanted { innerIsTarget = false }
@@ -161,7 +161,7 @@ enum SINFProcessor {
         }
 
         if outerIsTarget && innerIsTarget {
-            log("外层 selector/name 已是目标值，解密校验通过，跳过修改")
+            log("selector/name lớp ngoài đã là giá trị đích, kiểm tra giải mã đạt, bỏ qua sửa đổi")
             return SINFProcessOutcome(data: sinfData, modified: false)
         }
 
@@ -169,10 +169,10 @@ enum SINFProcessor {
         let credKey = Data(SINFKeybagCrypto.xorCredential(credential))
         let iviv = parsed.schiAtoms[parsed.ivivIndex].payload
         guard iviv.count == 16 else {
-            throw IPAPersonalizerError.sinfMalformed("iviv 长度不是 16 字节（\(iviv.count)）")
+            throw IPAPersonalizerError.sinfMalformed("Độ dài iviv không phải 16 byte (\(iviv.count)）")
         }
 
-        // 重建 clear：保留原顺序、work key/iviv/tmpr/righ/vers，仅改 user/key selector 与 name。
+        // Dựng lại clear: giữ thứ tự gốc, work key/iviv/tmpr/righ/vers, chỉ đổi selector user/key và name.
         var newClear: [UInt8] = Array("itun".utf8)
         for atom in innerAtoms {
             let oldPayload = Array(clear[atom.payloadOffset..<(atom.payloadOffset + atom.payloadLength)])
@@ -184,9 +184,9 @@ enum SINFProcessor {
             }
             let atomType = Array(atom.type.utf8)
             guard atomType.count == 4 else {
-                throw IPAPersonalizerError.sinfMalformed("内部 atom 类型无效：\(atom.type)")
+                throw IPAPersonalizerError.sinfMalformed("Loại atom bên trong không hợp lệ: \(atom.type)")
             }
-            // 保留原 atom 声明的 payload 长度（含被 8 字节零尾截断的 name），只在长度变化时调整。
+            // Giữ độ dài payload khai báo của atom gốc (gồm name bị cắt bởi 8 byte 0 ở đuôi), chỉ điều chỉnh khi độ dài thay đổi.
             let delta = newPayload.count - atom.payloadLength
             let declaredPayloadLength = max(atom.declaredPayloadLength + delta, newPayload.count)
             let size = UInt32(declaredPayloadLength + 8)
@@ -199,7 +199,7 @@ enum SINFProcessor {
         }
         while newClear.count % 16 != 0 { newClear.append(0) }
 
-        // 新 IV 使用新的 outer name C 字符串 + 原 outer iviv。
+        // IV mới dùng chuỗi C outer name mới + outer iviv gốc.
         let newIV = Array(try SINFKeybagCrypto.md5(Data(targetNameBytes + iviv)))
         let newCipherData = try SINFKeybagCrypto.aes128CBC(Data(newClear), key: credKey, iv: Data(newIV), encrypt: true)
         var newPriv = Array(newCipherData)
@@ -218,37 +218,37 @@ enum SINFProcessor {
         let finalBytes = try SINFAtomCodec.serialize([SINFAtom(type: "sinf", payload: try SINFAtomCodec.serialize(newRootChildren))])
         let finalData = Data(finalBytes)
 
-        // 自校验：重新解析并用新 outer 字段解密，明文必须逐字节一致。
+        // Tự kiểm tra: phân tích lại và giải mã bằng trường outer mới, bản rõ phải khớp từng byte.
         let checkParsed = try parseStructure(finalBytes)
         let checkDecrypted = try decrypt(parsed: checkParsed, credentialHex: credentialHex)
         guard checkDecrypted.clear == newClear else {
-            throw IPAPersonalizerError.cryptoFailed("priv 重新加密后的自校验明文不一致")
+            throw IPAPersonalizerError.cryptoFailed("Bản rõ tự kiểm tra sau khi mã hoá lại priv không khớp")
         }
         guard checkParsed.schiAtoms[checkParsed.userIndex].payload == targetUser,
               checkParsed.schiAtoms[checkParsed.keyIndex].payload == targetKey,
               cString(checkParsed.schiAtoms[checkParsed.nameIndex].payload) == targetNameBytes else {
-            throw IPAPersonalizerError.cryptoFailed("重新个性化后的 selector 自校验失败")
+            throw IPAPersonalizerError.cryptoFailed("Tự kiểm tra selector sau khi cá nhân hoá lại thất bại")
         }
-        log("已更新 selector 为 user=e3cfae50 key=00000002 name=Anonymous，priv 自校验通过")
+        log("Đã cập nhật selector thành user=e3cfae50 key=00000002 name=Anonymous, tự kiểm tra priv đạt")
         return SINFProcessOutcome(data: finalData, modified: true)
     }
 
     private static func parseStructure(_ bytes: [UInt8]) throws -> Parsed {
         let roots = try SINFAtomCodec.parse(bytes)
         guard roots.count == 1, roots[0].type == "sinf" else {
-            throw IPAPersonalizerError.sinfMalformed("缺少 sinf 根 atom")
+            throw IPAPersonalizerError.sinfMalformed("Thiếu atom gốc sinf")
         }
         let rootChildren = try SINFAtomCodec.parse(roots[0].payload)
         let schiIndices = rootChildren.indices.filter { rootChildren[$0].type == "schi" }
         guard schiIndices.count == 1 else {
-            throw IPAPersonalizerError.sinfMalformed("sinf 内应有且仅有一个 schi（实际 \(schiIndices.count)）")
+            throw IPAPersonalizerError.sinfMalformed("Trong sinf phải có đúng một schi (thực tế  \(schiIndices.count)）")
         }
         let schiIndex = schiIndices[0]
         let schiAtoms = try SINFAtomCodec.parse(rootChildren[schiIndex].payload)
         func uniqueIndex(_ type: String) throws -> Int {
             let matches = schiAtoms.indices.filter { schiAtoms[$0].type == type }
             guard matches.count == 1 else {
-                throw IPAPersonalizerError.sinfMalformed("schi 内应有且仅有一个 \(type) atom（实际 \(matches.count)）")
+                throw IPAPersonalizerError.sinfMalformed("Trong schi phải có đúng một  \(type) atom (thực tế  \(matches.count)）")
             }
             return matches[0]
         }
@@ -271,10 +271,10 @@ enum SINFProcessor {
         let namePayload = parsed.schiAtoms[parsed.nameIndex].payload
         let privPayload = parsed.schiAtoms[parsed.privIndex].payload
         guard iviv.count == 16 else {
-            throw IPAPersonalizerError.sinfMalformed("iviv 长度不是 16 字节（\(iviv.count)）")
+            throw IPAPersonalizerError.sinfMalformed("Độ dài iviv không phải 16 byte (\(iviv.count)）")
         }
         guard user.count == 4, key.count == 4 else {
-            throw IPAPersonalizerError.sinfMalformed("user/key selector 长度不是 4 字节")
+            throw IPAPersonalizerError.sinfMalformed("Độ dài selector user/key không phải 4 byte")
         }
         let credential = try credentialBytes(credentialHex)
         let credKey = Data(SINFKeybagCrypto.xorCredential(credential))
@@ -305,11 +305,11 @@ enum SINFProcessor {
         }
         if payload.count > 8 && (payload.count - 8) % 16 == 0 {
             guard payload.suffix(8).allSatisfy({ $0 == 0 }) else {
-                throw IPAPersonalizerError.sinfMalformed("priv 尾部 8 字节不是零填充")
+                throw IPAPersonalizerError.sinfMalformed("8 byte cuối của priv không phải đệm 0")
             }
             return (Data(payload.prefix(payload.count - 8)), 8)
         }
-        throw IPAPersonalizerError.sinfMalformed("priv 长度不受支持（\(payload.count) 字节）")
+        throw IPAPersonalizerError.sinfMalformed("Độ dài priv không được hỗ trợ (\(payload.count) byte）")
     }
 
     private static func cString(_ bytes: [UInt8]) -> [UInt8] {
@@ -326,7 +326,7 @@ enum SINFProcessor {
     static func credentialBytes(_ hex: String) throws -> Data {
         let chars = Array(hex.utf8)
         guard chars.count == 32 else {
-            throw IPAPersonalizerError.cryptoFailed("credential 必须是 32 位十六进制")
+            throw IPAPersonalizerError.cryptoFailed("credential phải là 32 ký tự thập lục phân")
         }
         func nibble(_ c: UInt8) -> UInt8? {
             switch c {
@@ -341,7 +341,7 @@ enum SINFProcessor {
         var i = 0
         while i < chars.count {
             guard let hi = nibble(chars[i]), let lo = nibble(chars[i + 1]) else {
-                throw IPAPersonalizerError.cryptoFailed("credential 含非十六进制字符")
+                throw IPAPersonalizerError.cryptoFailed("credential chứa ký tự không phải thập lục phân")
             }
             out.append((hi << 4) | lo)
             i += 2

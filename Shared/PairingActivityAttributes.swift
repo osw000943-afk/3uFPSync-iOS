@@ -7,7 +7,7 @@ import Foundation
 /// Shared by the app and the widget extension.
 struct PairingActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
-        /// "等待设备连接" before the PIN exists, the 6-digit PIN after.
+        /// "Chờ thiết bị kết nối" before the PIN exists, the 6-digit PIN after.
         var pin: String?
         var status: String
     }

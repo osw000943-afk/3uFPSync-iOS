@@ -107,7 +107,7 @@ enum NativeLoopbackError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .badAddress(let iface, let peer):
-            return "回环地址无效：iface=\(iface) peer=\(peer)"
+            return "Địa chỉ loopback không hợp lệ: iface=\(iface) peer=\(peer)"
         }
     }
 }

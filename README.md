@@ -4,85 +4,87 @@
   <img src="docs/icon.png" width="160" alt="3uFPSync-iOS">
 </p>
 
-简体中文 | [English](README.en.md)
+Tiếng Việt | [English](README.en.md)
 
-## 这个 App 能做什么
+> Đây là bản **Việt hoá** fork từ [soci-art/3uFPSync-iOS](https://github.com/soci-art/3uFPSync-iOS). Nghiên cứu giao thức gốc đến từ [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync).
 
-- **无线配对**：iOS 27 上可以直接在手机里和自己配对，配对码会显示在 App 和灵动岛；也可以导入电脑生成的远程配对文件。
-- **内置回环**：App 自带一个回环隧道，不装 LocalDevVPN、StikDebug 这些外部 App 也能连上本机服务（想用外部回环也仍然可以）。
-- **3u 授权**：点一下安装或「重新授权」，App 会自动和 3u 服务器完成授权同步，把 3u 的 FairPlay 授权写进这台手机，让手机认得下面说的 3u 加密 App。设备已经授权过时，安装其它 3u 加密 IPA 会自动跳过在线授权，直接用本机已授权安装；如果设备授权失效，会自动重新授权并重试。
-- **一键安装 LocalDevVPN**：App 里已经带了一个处理好的 LocalDevVPN 安装包；手机上已经有 LocalDevVPN 时会自动跳过，不会重复装。
-- **安装 3uTools 下载的加密 IPA**：在「安装」页选择从 3uTools 下载的加密 IPA，App 会自动处理并安装（前提是包的 SINF 能用 3u/c1f2 凭证解开且格式兼容；上游只实测过 LocalDevVPN 样本，其它 App 未逐个验证）。支持一次选多个、记住已导入的 IPA、勾选多个一起批量安装，也可以从其它 App 直接分享 / 用其他应用打开导入。
-- **隧道状态检测**：安装页顶部显示当前隧道是否可用，内置回环和 LocalDevVPN 等外部回环都算，不限定只能用内置回环。
-- **多语言**：默认跟随系统语言，也可以在「设置 → 语言」手动选择 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español。
+## Ứng dụng này làm được gì
 
-## 哪些 IPA 能装，哪些不能
+- **Ghép nối không dây**: Trên iOS 27, bạn có thể ghép nối trực tiếp ngay trên điện thoại, mã ghép nối hiện trong ứng dụng và trên Dynamic Island; bạn cũng có thể nhập tệp ghép nối từ xa được tạo trên máy tính.
+- **Loopback tích hợp**: Ứng dụng có sẵn đường hầm loopback của riêng mình, nên bạn truy cập được các dịch vụ cục bộ mà không cần cài ứng dụng ngoài như LocalDevVPN hay StikDebug (dùng loopback bên ngoài vẫn được).
+- **Cấp quyền 3u**: Chạm cài đặt hoặc "Cấp quyền lại", ứng dụng sẽ tự động đồng bộ cấp quyền với máy chủ 3u và ghi cấp quyền FairPlay của 3u vào điện thoại này, để điện thoại nhận diện các ứng dụng mã hoá bằng 3u mô tả bên dưới. Nếu thiết bị đã được cấp quyền, khi cài các IPA mã hoá bằng 3u khác, ứng dụng tự bỏ qua cấp quyền trực tuyến và cài trực tiếp bằng cấp quyền hiện có của thiết bị; nếu cấp quyền của thiết bị mất hiệu lực, ứng dụng tự cấp quyền lại và thử lại.
+- **Cài LocalDevVPN một chạm**: Ứng dụng đóng gói sẵn trình cài LocalDevVPN đã xử lý trước; nếu điện thoại đã cài LocalDevVPN, ứng dụng tự bỏ qua và không cài lại.
+- **Cài IPA mã hoá tải bằng 3uTools**: Ở trang "Cài app", chọn IPA mã hoá tải bằng 3uTools, ứng dụng sẽ tự xử lý và cài đặt (với điều kiện SINF của gói mở được bằng chứng thực 3u/c1f2 và định dạng tương thích; upstream mới kiểm thử thực tế mẫu LocalDevVPN, các ứng dụng khác chưa được kiểm chứng từng cái). Bạn có thể chọn nhiều IPA cùng lúc, các IPA đã nhập được ghi nhớ, nhiều IPA đã chọn có thể cài hàng loạt cùng nhau, và IPA cũng có thể nhập bằng cách chia sẻ từ ứng dụng khác hoặc mở bằng ứng dụng khác.
+- **Phát hiện trạng thái đường hầm**: Phần trên của trang Cài app cho biết hiện có đường hầm khả dụng hay không. Cả loopback tích hợp lẫn loopback bên ngoài như LocalDevVPN đều được tính; không giới hạn ở loopback tích hợp.
+- **Nhiều ngôn ngữ**: Mặc định ứng dụng theo ngôn ngữ hệ thống. Bạn cũng có thể tự chọn Tiếng Việt / 简体中文 / 繁體中文 / English / 日本語 / 한국어 / Español / العربية trong "Cài đặt → Ngôn ngữ".
 
-**能装：**
-- 从 **3uTools 下载的加密 IPA**（包里有 `SC_Info/*.sinf`，且 `priv` 能用 3u 的 c1f2 凭证解开、SINF 格式兼容标准布局）。选了之后 App 会自动处理并安装。
-- App 内置的 LocalDevVPN（已经提前处理好了，也是上游验证过的样本）。
+## IPA nào cài được và IPA nào không
 
-> 说明：上游 3uFPSync 只发布并实测了 LocalDevVPN 这一个重新个性化样本，没有通用重打包工具；我们按同样的方法实现了自动处理。不同 App 的 SINF 版本、扩展结构可能不同，遇到不兼容会直接提示并拒绝安装，因此不能保证“所有 3uTools 的包都一定成功”。
+**Cài được:**
+- **IPA mã hoá tải từ 3uTools** (gói chứa `SC_Info/*.sinf`, và `priv` mở được bằng chứng thực c1f2 của 3u, với định dạng SINF tương thích bố cục tiêu chuẩn). Khi đã chọn, ứng dụng tự xử lý và cài đặt.
+- LocalDevVPN đóng gói sẵn (đã xử lý trước, đồng thời là mẫu đã được upstream kiểm chứng).
 
-**不能装：**
-- 自己用 Apple ID 从 App Store 下载的原始加密 IPA —— 它用的是你自己账号的钥匙，我们的 App 解不开，会提示「该 IPA 的 SINF 不是 c1f2 凭证加密」。
-- 已经解密、没有 `SC_Info/*.sinf` 的 IPA。
-- 太老或和这台手机不兼容的 App（可能装得上但打不开）。
+> Lưu ý: Upstream 3uFPSync chỉ phát hành và kiểm thử một mẫu đã cá nhân hoá lại là LocalDevVPN, và không có công cụ đóng gói lại đa dụng; chúng tôi triển khai xử lý tự động theo cùng phương pháp. Các ứng dụng khác nhau có thể có phiên bản SINF và cấu trúc extension khác nhau. Nếu gặp gói không tương thích, ứng dụng sẽ báo vấn đề và từ chối cài, nên không thể đảm bảo "mọi gói 3uTools đều luôn thành công".
 
-**为什么？** 3u 授权写进手机的钥匙（keybag 条目）对应的是 c1f2 凭证。只有用 c1f2 加密的包，App 才能把它改成和这把钥匙匹配的格式；别的账号加密的包没有原始钥匙，改不了。
+**Không cài được:**
+- IPA mã hoá gốc bạn tải từ App Store bằng Apple ID của chính mình — nó được mã hoá bằng khoá tài khoản của bạn, ứng dụng của chúng tôi không mở được, và ứng dụng sẽ báo "SINF của IPA này không được mã hoá bằng chứng thực c1f2".
+- IPA đã giải mã và không có `SC_Info/*.sinf`.
+- Ứng dụng quá cũ hoặc không tương thích với điện thoại này (có thể cài được nhưng không mở được).
 
-## 怎么用
+**Vì sao?** Khoá (mục keybag) được ghi vào điện thoại bằng cấp quyền 3u tương ứng với chứng thực c1f2. Chỉ gói mã hoá bằng c1f2 mới được ứng dụng chuyển thành định dạng khớp với khoá này; gói mã hoá bằng khoá tài khoản khác không có khoá gốc nên không chuyển được.
 
-1. 打开 3uFPSync-iOS，在「设置」里完成配对（iOS 27 推荐直接用无线配对）。
-2. 在「安装」页打开「内置回环」（如果已经在用外部回环 App，也可以直接用外部回环）。
-3. 要装 LocalDevVPN 就点「安装 LocalDevVPN」；要装别的 3u 加密 IPA 就点「选择 IPA 文件」（可多选，也可以从其它 App 分享进来），在已导入列表里勾选要装的 IPA，再点「安装 IPA」；多个 IPA 会依次批量安装。
-4. 安装过程中可以看到每个阶段的进度；失败时会显示具体原因，日志在「设置 → 安装日志」里。
+## Cách dùng
 
-## 授权会一直有效吗
+1. Mở 3uFPSync-iOS và hoàn tất ghép nối trong "Cài đặt" (trên iOS 27, khuyến nghị ghép nối không dây).
+2. Ở trang "Cài app", bật "Loopback tích hợp" (nếu bạn đã dùng ứng dụng loopback bên ngoài, bạn có thể dùng trực tiếp loopback bên ngoài).
+3. Để cài LocalDevVPN, chạm "Cài LocalDevVPN"; để cài các IPA mã hoá bằng 3u khác, chạm "Chọn tệp IPA" (hỗ trợ chọn nhiều, và bạn cũng có thể chia sẻ IPA từ ứng dụng khác vào), đánh dấu các IPA muốn cài trong danh sách đã nhập, rồi chạm "Cài IPA"; nhiều IPA sẽ được cài lần lượt theo hàng loạt.
+4. Trong lúc cài, bạn theo dõi được tiến độ từng giai đoạn; nếu thất bại, lý do cụ thể sẽ hiện ra, và nhật ký nằm ở "Cài đặt → Nhật ký cài đặt".
 
-- 授权写入后，**普通重启、系统更新、卸载重装 App 都不会丢**。
-- 只有 **抹掉手机、恢复出厂、恢复系统备份** 会清掉授权；之后到「设置 → 设备授权 → 重新授权」点一下即可。
-- 「设置 → 设备授权」里也能看到当前授权状态和上次授权时间。
+## Cấp quyền có giữ được lâu không?
 
-## 已知限制
+- Một khi đã ghi, cấp quyền **không mất khi khởi động lại thông thường, cập nhật hệ thống, hay gỡ rồi cài lại ứng dụng**.
+- Chỉ **xoá điện thoại, khôi phục cài đặt gốc, hoặc khôi phục bản sao lưu hệ thống** mới xoá cấp quyền; sau đó vào "Cài đặt → Cấp quyền thiết bị → Cấp quyền lại" và chạm một lần.
+- "Cài đặt → Cấp quyền thiết bị" cũng hiện trạng thái cấp quyền hiện tại và thời gian cấp quyền lần cuối.
 
-- 安装需要**远程配对记录**（无线配对或导入远程配对文件）；传统 lockdown 配对文件只能读信息，不能完成安装。
-- 只支持 `priv` 能用 **c1f2 凭证解开**、SINF 格式兼容的加密 IPA；3uTools 下载的常规包属于这一类，但不同 App 的 SINF 可能存在版本/结构差异，未逐个验证。自己 Apple ID 的原始包、已解密包、SINF 格式特殊或解不开的包不行。
-- 需要 3u 服务（`a2-s.3u.com`）可用，并且设备已经完成授权。
-- 内置回环第一次打开时要在系统弹窗里允许 VPN 配置；重新签名 IPA 时必须带上后面说的 entitlements。
-- 安装时如果手机上正在运行内置回环 VPN，请先关掉再装新版本 App。
+## Giới hạn đã biết
 
-## 签名注意
+- Cài đặt cần **bản ghi ghép nối từ xa** (ghép nối không dây hoặc tệp ghép nối từ xa đã nhập); tệp ghép nối lockdown truyền thống chỉ dùng để đọc thông tin, không hoàn tất được cài đặt.
+- Chỉ hỗ trợ IPA mã hoá mà `priv` **mở được bằng chứng thực c1f2** và định dạng SINF tương thích; các gói thông thường tải từ 3uTools thuộc loại này, nhưng phiên bản/cấu trúc SINF có thể khác nhau giữa các ứng dụng và chưa được kiểm chứng từng cái. Gói gốc từ Apple ID của chính bạn, gói đã giải mã, và gói có định dạng SINF đặc biệt hoặc không đọc được đều không dùng được.
+- Dịch vụ 3u (`a2-s.3u.com`) phải khả dụng, và thiết bị phải đã được cấp quyền.
+- Lần đầu bật loopback tích hợp, bạn phải cho phép cấu hình VPN trong hộp thoại hệ thống; khi ký lại IPA, bạn phải kèm các entitlements mô tả bên dưới.
+- Nếu VPN loopback tích hợp đang chạy trên điện thoại trong lúc cài đặt, hãy tắt nó trước khi cài phiên bản ứng dụng mới.
 
-CI 构建的是**未签名** IPA，重新签名时必须注入：
+## Lưu ý ký ứng dụng
 
-- 主 App `FPSync.app`：`Support/FPSync.entitlements`
-- 回环扩展 `PlugIns/FPSyncTunnel.appex`：`Support/FPSyncTunnel.entitlements`（与主 App 同一 Team ID / 描述文件）
-- 分享扩展 `PlugIns/FPSyncShare.appex`：`Support/FPSyncShare.entitlements`（需要 App Group `group.com.sociart.fpsync`，描述文件也要包含这个 App Group）
+CI build IPA **chưa ký**. Khi ký lại, bạn phải chèn:
 
-内置回环需要签名里带 `com.apple.developer.networking.networkextension`（packet-tunnel-provider）和 `com.apple.developer.networking.vpn.api`（allow-vpn）权限；没有这些权限时关掉内置回环、改用外部回环即可。主 App 和分享扩展都需要 App Group 才能共享已导入的 IPA；如果描述文件没有 App Group，分享扩展无法导入，但 App 内选择 IPA 仍可使用。
+- Ứng dụng chính `FPSync.app`: `Support/FPSync.entitlements`
+- Extension loopback `PlugIns/FPSyncTunnel.appex`: `Support/FPSyncTunnel.entitlements` (cùng Team ID / provisioning profile với ứng dụng chính)
+- Extension chia sẻ `PlugIns/FPSyncShare.appex`: `Support/FPSyncShare.entitlements` (cần App Group `group.com.sociart.fpsync`, và provisioning profile cũng phải gồm App Group này)
 
-## 目录
+Loopback tích hợp cần entitlements `com.apple.developer.networking.networkextension` (packet-tunnel-provider) và `com.apple.developer.networking.vpn.api` (allow-vpn) trong chữ ký; nếu chữ ký thiếu các entitlements này, hãy tắt loopback tích hợp và dùng loopback bên ngoài thay thế. Ứng dụng chính và extension chia sẻ dùng App Group để chia sẻ IPA đã nhập; nếu provisioning profile không gồm App Group, extension sẽ chuyển IPA qua clipboard và URL scheme để ứng dụng chính tự nhập, còn chọn IPA trực tiếp trong ứng dụng vẫn dùng được như thường.
 
-- `FPSync/`：安装流程与界面
-- `FPSync/IPA/`：IPA 里的 SINF 改写与 ZIP 重写
-- `Shared/`：协议与共享模型
-- `FPSyncTunnel/`：内置回环扩展
-- `FPSyncShare/`：从其它 App 分享导入 IPA 的分享扩展
-- `FPSyncWidgets/`：无线配对 PIN 的灵动岛扩展
-- `Tests/ProtocolTests/`、`Tests/IPATests/`：协议与 IPA 处理的测试
-- `Resources/`：内置 `LocalDevVPN_1.3.0.c1f2.ipa`
+## Cấu trúc thư mục
 
-## 构建
+- `FPSync/`: quy trình cài đặt và giao diện
+- `FPSync/IPA/`: ghi lại SINF và ghi lại ZIP bên trong IPA
+- `Shared/`: giao thức và mô hình dùng chung
+- `FPSyncTunnel/`: extension loopback tích hợp
+- `FPSyncShare/`: extension chia sẻ để nhập IPA được chia sẻ từ ứng dụng khác
+- `FPSyncWidgets/`: extension Dynamic Island cho mã PIN ghép nối không dây
+- `Tests/ProtocolTests/`, `Tests/IPATests/`: kiểm thử giao thức và xử lý IPA
+- `Resources/`: `LocalDevVPN_1.3.0.c1f2.ipa` đóng gói sẵn
 
-GitHub Actions 固定使用 Xcode 27，先跑协议测试和 IPA 测试，再构建未签名 IPA 并上传 artifact，不发布发行版。Xcode 工程由 XcodeGen 2.49.1 从 `project.yml` 生成。
+## Build
 
-底层设备通信使用 [jkcoxson/idevice](https://github.com/jkcoxson/idevice) 的 FFI（MIT）；SINF 格式参考 [fairplay-decrypt](https://github.com/EthanArbuckle/fairplay-decrypt) 和 [fairplay-scinfo](https://github.com/vnc0/fairplay-scinfo)。
+GitHub Actions được ghim ở Xcode 27. Nó chạy kiểm thử giao thức và kiểm thử IPA trước, rồi build IPA chưa ký và tải lên dạng artifact; không phát hành release nào. Project Xcode được tạo từ `project.yml` bằng XcodeGen 2.49.1.
 
-## 致谢
+Giao tiếp thiết bị ở tầng dưới dùng FFI từ [jkcoxson/idevice](https://github.com/jkcoxson/idevice) (MIT); định dạng SINF tham khảo [fairplay-decrypt](https://github.com/EthanArbuckle/fairplay-decrypt) và [fairplay-scinfo](https://github.com/vnc0/fairplay-scinfo).
 
-协议研究来自 [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)（MIT）；内置的 LocalDevVPN IPA 来自该仓库。
+## Cảm ơn
 
-## 许可
+Nghiên cứu giao thức đến từ [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync) (MIT); IPA LocalDevVPN đóng gói sẵn đến từ repo đó. Bản Việt hoá này fork từ [soci-art/3uFPSync-iOS](https://github.com/soci-art/3uFPSync-iOS).
 
-MIT。见 [LICENSE](LICENSE)。
+## Giấy phép
+
+MIT. Xem [LICENSE](LICENSE).

@@ -24,27 +24,27 @@ enum IPAPersonalizerError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidInput(let message):
-            return "输入 IPA 无效：\(message)"
+            return "IPA đầu vào không hợp lệ: \(message)"
         case .invalidZIP(let message):
-            return "ZIP 格式错误：\(message)"
+            return "Định dạng ZIP sai: \(message)"
         case .zip64Unsupported:
-            return "不支持 ZIP64 格式的 IPA"
+            return "Không hỗ trợ IPA định dạng ZIP64"
         case .unsafePath(let name):
-            return "IPA 包含不安全的路径：\(name)"
+            return "IPA chứa đường dẫn không an toàn: \(name)"
         case .duplicateEntry(let name):
-            return "IPA 包含重复条目：\(name)"
+            return "IPA chứa mục trùng lặp: \(name)"
         case .unsupported(let message):
-            return "不支持：\(message)"
+            return "Không hỗ trợ: \(message)"
         case .sinfMalformed(let message):
-            return "SINF 结构无效：\(message)"
+            return "Cấu trúc SINF không hợp lệ: \(message)"
         case .sinfNotC1F2:
-            return "该 IPA 的 SINF 不是 c1f2 凭证加密"
+            return "SINF của IPA này không được mã hoá bằng chứng thực c1f2"
         case .unencryptedIPA:
-            return "仅支持 App Store 下架的加密 IPA；未加密或已解密的 IPA 不提供安装"
+            return "Chỉ hỗ trợ IPA mã hoá đã bị gỡ khỏi App Store; IPA chưa mã hoá hoặc đã giải mã sẽ không được cài"
         case .cryptoFailed(let message):
-            return "AES/MD5 加解密失败：\(message)"
+            return "Mã hoá/giải mã AES/MD5 thất bại: \(message)"
         case .ioFailed(let message):
-            return "读写文件失败：\(message)"
+            return "Đọc/ghi tệp thất bại: \(message)"
         }
     }
 }
@@ -55,24 +55,24 @@ enum IPAPersonalizer {
     private static let maxSINFBytes = 16 * 1024 * 1024
     private static let maxInfoPlistBytes = 8 * 1024 * 1024
 
-    /// 将 App Store 加密 IPA（SINF 由 c1f2 凭证加密）重新个性化到目标 selector。
-    /// 未加密 / 已解密（无 SINF）的 IPA 会被拒绝。同步执行，调用方应在后台队列调用。
+    /// Cá nhân hoá lại IPA mã hoá của App Store (SINF mã hoá bằng chứng thực c1f2) theo selector đích.
+    /// IPA chưa mã hoá / đã giải mã (không có SINF) sẽ bị từ chối. Chạy đồng bộ, bên gọi nên gọi trên hàng đợi nền.
     static func personalize(ipaURL: URL, outputURL: URL, log: @escaping (String) -> Void) throws -> IPAPersonalizeResult {
-        log("打开 IPA：\(ipaURL.lastPathComponent)")
+        log("Mở IPA: \(ipaURL.lastPathComponent)")
         let archive: ZipArchive
         do {
             archive = try ZipArchive(url: ipaURL)
         } catch let error as IPAPersonalizerError {
             throw error
         } catch {
-            throw IPAPersonalizerError.ioFailed("无法打开 \(ipaURL.path)：\(error.localizedDescription)")
+            throw IPAPersonalizerError.ioFailed("Không mở được \(ipaURL.path)：\(error.localizedDescription)")
         }
         defer { archive.close() }
 
         let sinfIndices = archive.entries.indices.filter {
             archive.entries[$0].nameString.lowercased().hasSuffix(".sinf")
         }
-        log("发现 \(sinfIndices.count) 个 SINF")
+        log("Tìm thấy \(sinfIndices.count)  SINF")
 
         var replacements: [Int: Data] = [:]
         var modifiedCount = 0
@@ -87,21 +87,21 @@ enum IPAPersonalizer {
             if outcome.modified {
                 replacements[index] = outcome.data
                 modifiedCount += 1
-                log("已重新个性化：\(entry.nameString)（\(oldData.count) → \(outcome.data.count) 字节）")
+                log("Đã cá nhân hoá lại: \(entry.nameString)（\(oldData.count) → \(outcome.data.count) byte）")
             } else {
                 skippedCount += 1
-                log("已是目标 selector，跳过：\(entry.nameString)")
+                log("Đã là selector đích, bỏ qua: \(entry.nameString)")
             }
         }
 
         let metadata = readInfoPlistMetadata(from: archive, log: log)
 
         guard !sinfIndices.isEmpty else {
-            log("IPA 中没有 SINF：拒绝安装未加密 / 已解密的 IPA")
+            log("IPA không có SINF: từ chối cài IPA chưa mã hoá / đã giải mã")
             throw IPAPersonalizerError.unencryptedIPA
         }
         try ZipArchive.writeRewritten(archive: archive, replacements: replacements, outputURL: outputURL, log: log)
-        log("已输出：\(outputURL.path)")
+        log("Đã xuất: \(outputURL.path)")
 
         return IPAPersonalizeResult(
             bundleIdentifier: metadata.bundleIdentifier,
@@ -124,7 +124,7 @@ enum IPAPersonalizer {
             let displayName = (dict["CFBundleDisplayName"] as? String) ?? (dict["CFBundleName"] as? String)
             return (bundleID, displayName)
         } catch {
-            log("读取 Info.plist 失败（忽略）：\(error.localizedDescription)")
+            log("Đọc Info.plist thất bại (bỏ qua): \(error.localizedDescription)")
             return (nil, nil)
         }
     }
